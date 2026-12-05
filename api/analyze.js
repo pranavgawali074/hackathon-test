@@ -243,7 +243,7 @@ function sanitizeGeminiResult(parsed, payload) {
     detectedHookTactics,
     acousticFlags,
     recommendedTrapQuestion,
-    engine: 'gemini-2.5-flash',
+    engine: 'gemini-3.5-flash-lite',
     fallbackReason: null
   };
 }
