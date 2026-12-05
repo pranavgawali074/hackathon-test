@@ -1,1 +1,2162 @@
-<h1>Test live</h1>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Fraud Shield: VoiceGuard — Call Safety Helper</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cpath fill='%230B57D0' d='M32 4L8 14v18c0 15 10.2 26.8 24 30 13.8-3.2 24-15 24-30V14L32 4z'/%3E%3Cpath fill='%23FFFFFF' d='M30 20h4v24h-4zm-9 7h4v10h-4zm18 0h4v10h-4z'/%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&family=Outfit:wght@600;700;800&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            display: ['Outfit', 'system-ui', '-apple-system', 'sans-serif'],
+            sans: ['"Atkinson Hyperlegible"', 'system-ui', '-apple-system', 'sans-serif']
+          },
+          colors: {
+            canvas: '#F7F8FA',
+            ink: '#0F1B2D',
+            muted: '#3E4C5E',
+            shield: '#0B57D0',
+            shieldDark: '#073B94',
+            safe: '#0E7C47',
+            caution: '#B45309',
+            danger: '#B91C1C'
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    body {
+      background-color: #F7F8FA;
+      color: #0F1B2D;
+      font-family: 'Atkinson Hyperlegible', system-ui, -apple-system, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .font-display {
+      font-family: 'Outfit', system-ui, -apple-system, sans-serif;
+    }
+    .tactile-primary {
+      box-shadow: 0 7px 0 #073B94;
+      transition: transform 0.1s ease, box-shadow 0.1s ease, background-color 0.15s ease;
+    }
+    .tactile-primary:active {
+      transform: translateY(4px);
+      box-shadow: 0 3px 0 #073B94;
+    }
+    .tactile-secondary {
+      box-shadow: 0 4px 0 #CBD5E1;
+      transition: transform 0.1s ease, box-shadow 0.1s ease;
+    }
+    .tactile-secondary:active {
+      transform: translateY(2px);
+      box-shadow: 0 2px 0 #CBD5E1;
+    }
+    .tactile-whatsapp {
+      box-shadow: 0 5px 0 #0A5732;
+      transition: transform 0.1s ease, box-shadow 0.1s ease;
+    }
+    .tactile-whatsapp:active {
+      transform: translateY(3px);
+      box-shadow: 0 2px 0 #0A5732;
+    }
+    @keyframes gentlePulse {
+      0%, 100% { transform: scale(1); opacity: 0.95; }
+      50% { transform: scale(1.06); opacity: 1; }
+    }
+    .listening-pulse {
+      animation: gentlePulse 2s ease-in-out infinite;
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .listening-pulse {
+        animation: none;
+      }
+      .tactile-primary, .tactile-secondary, .tactile-whatsapp {
+        transition: none;
+      }
+    }
+    .hook-highlight {
+      background-color: #FEE2E2;
+      color: #991B1B;
+      font-weight: 700;
+      padding: 1px 6px;
+      border-radius: 6px;
+      border: 1px solid #F87171;
+    }
+  </style>
+</head>
+<body class="min-h-screen antialiased selection:bg-blue-100 selection:text-ink">
+
+  <!-- Zero-Menu Identity Header (No navbar, no login, no links) -->
+  <header class="w-full bg-white border-b-2 border-slate-200">
+    <div class="max-w-xl mx-auto px-5 py-3.5 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-11 h-11 rounded-2xl bg-shield flex items-center justify-center shrink-0" aria-hidden="true">
+          <svg class="w-6 h-6 text-white" viewBox="0 0 24 24" fill="currentColor">
+            <path d="M12 2L4 5.5v6.2c0 5.4 3.4 10.4 8 11.8 4.6-1.4 8-6.4 8-11.8V5.5L12 2zm-1 6h2v8h-2V8zm-3.5 2.5h2v3h-2v-3zm7 0h2v3h-2v-3z"/>
+          </svg>
+        </div>
+        <div>
+          <span class="font-display text-xl font-extrabold tracking-tight text-ink block leading-none">VoiceGuard</span>
+          <span class="text-sm font-bold text-muted block mt-0.5">Fraud Shield Call Helper</span>
+        </div>
+      </div>
+      <div id="headerStatusChip" class="px-3.5 py-1.5 rounded-full bg-slate-100 border border-slate-300 text-sm font-bold text-ink">
+        Ready
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-xl mx-auto px-5 py-5 pb-12">
+
+    <!-- ==================== VIEW 1: ZERO-MENU PANIC HOME ==================== -->
+    <section id="idleView" class="space-y-4">
+      <div class="space-y-2">
+        <h1 class="font-display text-3xl sm:text-4xl font-extrabold text-ink leading-tight">
+          Someone calling you for urgent money?
+        </h1>
+        <p class="text-lg sm:text-xl text-muted leading-snug">
+          Put your phone call on speaker and tap the big blue button. VoiceGuard checks for cloned voices and scam panic words in seconds.
+        </p>
+      </div>
+
+      <!-- Giant Primary Tap Target -->
+      <button
+        id="startMicBtn"
+        type="button"
+        class="tactile-primary w-full min-h-[124px] rounded-3xl bg-shield hover:bg-[#094BB8] text-white px-6 py-5 flex flex-col items-center justify-center text-center gap-2.5 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-blue-300"
+      >
+        <span class="w-14 h-14 rounded-full bg-white/15 border-2 border-white/40 flex items-center justify-center" aria-hidden="true">
+          <svg class="w-8 h-8 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/>
+            <path d="M19 10v2a7 7 0 0 1-14 0v-2"/>
+            <line x1="12" x2="12" y1="19" y2="22"/>
+            <line x1="8" x2="16" y1="22" y2="22"/>
+          </svg>
+        </span>
+        <span class="font-display text-2xl sm:text-3xl font-extrabold tracking-tight leading-tight">
+          TAP &amp; PUT CALL ON SPEAKER
+        </span>
+        <span class="text-base font-bold text-blue-100">
+          Starts checking the caller's voice right away
+        </span>
+      </button>
+
+      <!-- Secondary Action: WhatsApp Voice Note Upload -->
+      <div>
+        <input
+          id="audioUploadInput"
+          type="file"
+          accept=".mp3,.wav,.ogg,.m4a,audio/mpeg,audio/wav,audio/ogg,audio/mp4,audio/x-m4a,audio/*"
+          class="sr-only"
+        />
+        <button
+          id="uploadNoteBtn"
+          type="button"
+          class="tactile-secondary w-full min-h-[74px] rounded-2xl bg-white border-2 border-slate-300 hover:border-ink text-ink px-5 py-3.5 flex items-center justify-center gap-4 text-left focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-blue-300"
+        >
+          <span class="w-12 h-12 rounded-xl bg-slate-100 border border-slate-300 flex items-center justify-center shrink-0" aria-hidden="true">
+            <svg class="w-7 h-7 text-ink" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+              <polyline points="17 8 12 3 7 8"/>
+              <line x1="12" x2="12" y1="3" y2="15"/>
+            </svg>
+          </span>
+          <span>
+            <span class="font-display text-xl font-bold block leading-tight">Upload WhatsApp Voice Note</span>
+            <span class="text-base text-muted block mt-0.5">Select MP3, WAV, OGG, or M4A audio file</span>
+          </span>
+        </button>
+      </div>
+
+      <!-- Inline Notice Area (e.g. if microphone blocked) -->
+      <div id="idleNotice" class="hidden rounded-2xl bg-amber-50 border-2 border-amber-500 p-4 text-ink">
+        <p id="idleNoticeText" class="text-lg font-bold"></p>
+      </div>
+
+      <!-- Judge Demo Bar -->
+      <div class="pt-4 border-t-2 border-slate-200 space-y-3">
+        <div>
+          <h2 class="font-display text-lg font-bold text-ink">
+            Test with 1-click sample calls (no second phone needed)
+          </h2>
+          <p class="text-base text-muted">
+            Plays synthesized voice audio through the live 0s, 2s, and 5s detection pipeline.
+          </p>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+          <button
+            id="demoScamBtn"
+            type="button"
+            class="tactile-secondary min-h-[76px] rounded-2xl bg-white border-2 border-red-300 hover:border-danger px-4 py-3.5 flex items-center gap-3.5 text-left focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-red-200"
+          >
+            <span class="w-11 h-11 rounded-xl bg-red-50 border border-red-300 flex items-center justify-center shrink-0 text-danger" aria-hidden="true">
+              <svg class="w-6 h-6" viewBox="0 0 24 24" fill="currentColor">
+                <path d="M8 5v14l11-7z"/>
+              </svg>
+            </span>
+            <span>
+              <span class="font-display text-lg font-bold text-ink block leading-tight">Demo: Cloned Son Accident Scam</span>
+              <span class="text-sm text-muted block mt-0.5">AI pauses + panic &amp; UPI hook</span>
+            </span>
+          </button>
+
+          <button
+            id="demoSafeBtn"
+            type="button"
+            class="tactile-secondary min-h-[76px] rounded-2xl bg-white border-2 border-emerald-300 hover:border-safe px-4 py-3.5 flex items-center gap-3.5 text-left focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-emerald-200"
+          >
+            <span class="w-11 h-11 rounded-xl bg-emerald-50 border border-emerald-300 flex items-center justify-center shrink-0 text-safe" aria-hidden="true">
+              <svg class="w-6 h-6" viewBox="0 0 24 24" fill="currentColor">
+                <path d="M8 5v14l11-7z"/>
+              </svg>
+            </span>
+            <span>
+              <span class="font-display text-lg font-bold text-ink block leading-tight">Demo: Normal Family Call</span>
+              <span class="text-sm text-muted block mt-0.5">Natural speech &amp; room sound</span>
+            </span>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 2: ACTIVE 3-SPEED MONITOR ==================== -->
+    <section id="monitorView" class="hidden space-y-5" aria-live="polite">
+
+      <!-- SPEED LAYER 1 (0 SECONDS): INSTANT PSYCHOLOGICAL BRAKE -->
+      <div class="rounded-3xl bg-amber-50 border-2 border-amber-500 p-5 space-y-4">
+        <div class="flex items-start gap-3.5">
+          <div class="w-12 h-12 rounded-2xl bg-amber-500 text-white flex items-center justify-center shrink-0" aria-hidden="true">
+            <svg class="w-7 h-7" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M18 11V6a2 2 0 0 0-2-2v0a2 2 0 0 0-2 2v0"/>
+              <path d="M14 10V4a2 2 0 0 0-2-2v0a2 2 0 0 0-2 2v2"/>
+              <path d="M10 10.5V6a2 2 0 0 0-2-2v0a2 2 0 0 0-2 2v8"/>
+              <path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15"/>
+            </svg>
+          </div>
+          <div>
+            <h2 class="font-display text-2xl sm:text-3xl font-extrabold text-ink leading-tight">
+              PAUSE. DO NOT SEND MONEY YET.
+            </h2>
+            <p class="text-lg text-ink/90 mt-1">
+              Take one slow breath. Scammers clone voices to rush you into paying before you think.
+            </p>
+          </div>
+        </div>
+
+        <div class="rounded-2xl bg-white border-2 border-amber-400 p-4 space-y-2.5">
+          <div class="flex items-center justify-between gap-2 flex-wrap">
+            <span class="text-base font-bold text-caution">Ask the caller out loud right now:</span>
+            <button
+              id="rotateTrapBtn"
+              type="button"
+              class="px-3.5 py-2 rounded-xl bg-amber-100 hover:bg-amber-200 border border-amber-400 text-sm font-bold text-ink focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amber-300"
+            >
+              Show another question
+            </button>
+          </div>
+          <p id="layer1TrapText" class="font-display text-xl sm:text-2xl font-bold text-ink leading-snug">
+            Ask them: What did we eat last Sunday?
+          </p>
+        </div>
+      </div>
+
+      <!-- SPEED LAYER 3 STATUS STRIP (5s Verification Progress) -->
+      <div id="deepCheckBanner" class="rounded-2xl bg-white border-2 border-slate-300 px-4 py-3.5 flex items-center justify-between gap-3 flex-wrap">
+        <div class="flex items-center gap-3">
+          <span id="livePulseDot" class="w-4 h-4 rounded-full bg-shield listening-pulse shrink-0"></span>
+          <span id="deepCheckStatusText" class="text-lg font-bold text-ink">
+            Listening... 5s AI voice check in 5s
+          </span>
+        </div>
+        <span id="engineBadge" class="px-3 py-1 rounded-full bg-slate-100 border border-slate-300 text-sm font-bold text-ink">
+          Local Check Active
+        </span>
+      </div>
+
+      <!-- Safe Verdict Card (Shown only when 5s check finishes as Safe) -->
+      <div id="safeResultCard" class="hidden rounded-3xl bg-emerald-50 border-2 border-safe p-5 space-y-4">
+        <div class="flex items-start gap-3.5">
+          <div class="w-12 h-12 rounded-2xl bg-safe text-white flex items-center justify-center shrink-0" aria-hidden="true">
+            <svg class="w-7 h-7" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="20 6 9 17 4 12"/>
+            </svg>
+          </div>
+          <div>
+            <h3 class="font-display text-2xl font-extrabold text-ink">
+              Voice Looks Natural — Likely Safe
+            </h3>
+            <p id="safeReasonText" class="text-lg text-ink mt-1">
+              No cloned-voice silence gaps or scam pressure words were found.
+            </p>
+          </div>
+        </div>
+        <div class="flex flex-wrap gap-3">
+          <button
+            id="safeResetBtn"
+            type="button"
+            class="tactile-secondary min-h-[60px] px-5 py-3 rounded-2xl bg-white border-2 border-safe text-lg font-bold text-ink focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-emerald-300"
+          >
+            Check Another Call
+          </button>
+        </div>
+      </div>
+
+      <!-- Open Alert Banner (Shown if user minimized High Risk / Caution card back to monitor) -->
+      <button
+        id="reopenAlertBtn"
+        type="button"
+        class="hidden w-full min-h-[68px] rounded-2xl bg-danger text-white px-5 py-4 font-display text-xl font-extrabold flex items-center justify-center gap-3 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-red-300"
+      >
+        <span>Open Scam Alert &amp; Safety Steps</span>
+      </button>
+
+      <!-- SPEED LAYER 2 (1-2 SECONDS): 3-STATE RISK METER + LIVE TELEMETRY -->
+      <div class="rounded-3xl bg-white border-2 border-slate-300 p-5 space-y-4">
+        <div class="flex items-center justify-between gap-2 flex-wrap">
+          <h3 class="font-display text-xl font-bold text-ink">Live Call Risk Meter</h3>
+          <span id="sourceLabel" class="text-sm font-bold text-muted">Speaker Microphone</span>
+        </div>
+
+        <!-- 3-State Risk Bar -->
+        <div class="grid grid-cols-3 gap-2.5" role="group" aria-label="Call risk level">
+          <div id="meterSafe" class="rounded-2xl border-2 border-safe bg-emerald-50 px-3 py-3 text-center">
+            <span class="font-display text-lg font-extrabold text-safe block">Safe</span>
+          </div>
+          <div id="meterCaution" class="rounded-2xl border-2 border-slate-200 bg-slate-50 px-3 py-3 text-center opacity-55">
+            <span class="font-display text-lg font-extrabold text-muted block">Caution</span>
+          </div>
+          <div id="meterHighRisk" class="rounded-2xl border-2 border-slate-200 bg-slate-50 px-3 py-3 text-center opacity-55">
+            <span class="font-display text-lg font-extrabold text-muted block">High Risk</span>
+          </div>
+        </div>
+
+        <p id="riskSummaryLine" class="text-lg font-bold text-ink">
+          Checking sound and words every moment...
+        </p>
+
+        <!-- Live Sound Waveform Canvas -->
+        <div class="rounded-2xl bg-slate-100 border border-slate-300 p-3">
+          <canvas id="waveformCanvas" width="520" height="72" class="w-full h-[64px] block" aria-label="Live audio sound meter"></canvas>
+        </div>
+
+        <!-- Uploaded Audio Playback Controls (shown only when a WhatsApp voice note is uploaded) -->
+        <div id="uploadAudioPlayerWrap" class="hidden rounded-2xl bg-slate-50 border border-slate-300 p-3.5 flex items-center justify-between gap-3 flex-wrap">
+          <span id="uploadFileName" class="text-base font-bold text-ink truncate max-w-[260px]">Voice Note</span>
+          <audio id="uploadAudioPlayer" controls class="h-10 max-w-full"></audio>
+        </div>
+
+        <!-- 3 Acoustic Indicators (Plain English + Exact Values) -->
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div class="rounded-2xl bg-slate-50 border border-slate-300 p-3.5">
+            <span class="text-sm font-bold text-muted block">Background silence</span>
+            <span id="metricSilenceVal" class="font-display text-2xl font-extrabold text-ink block mt-0.5">0%</span>
+            <span id="metricSilenceHint" class="text-sm font-bold text-muted block">Checking pauses</span>
+          </div>
+          <div class="rounded-2xl bg-slate-50 border border-slate-300 p-3.5">
+            <span class="text-sm font-bold text-muted block">AI pause gaps</span>
+            <span id="metricPauseVal" class="font-display text-2xl font-extrabold text-ink block mt-0.5">0 gaps</span>
+            <span id="metricPauseHint" class="text-sm font-bold text-muted block">Normal speech flow</span>
+          </div>
+          <div class="rounded-2xl bg-slate-50 border border-slate-300 p-3.5">
+            <span class="text-sm font-bold text-muted block">Voice flatness</span>
+            <span id="metricFlatVal" class="font-display text-2xl font-extrabold text-ink block mt-0.5">0%</span>
+            <span id="metricFlatHint" class="text-sm font-bold text-muted block">Checking tone</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Live Words Heard & Hook Scanner -->
+      <div class="rounded-3xl bg-white border-2 border-slate-300 p-5 space-y-3">
+        <div class="flex items-center justify-between gap-2 flex-wrap">
+          <h3 class="font-display text-xl font-bold text-ink">Words Heard &amp; Panic Phrases</h3>
+          <span id="speechEngineStatus" class="text-sm font-bold text-muted">Listening for speech</span>
+        </div>
+
+        <div id="hookChipsContainer" class="hidden flex-wrap gap-2"></div>
+
+        <div id="transcriptBox" class="rounded-2xl bg-slate-50 border border-slate-300 p-4 min-h-[84px] text-lg leading-relaxed text-ink">
+          Waiting for caller to speak...
+        </div>
+      </div>
+
+      <!-- Bottom Control Buttons -->
+      <div class="flex flex-col sm:flex-row gap-3">
+        <button
+          id="stopMonitorBtn"
+          type="button"
+          class="tactile-secondary flex-1 min-h-[72px] rounded-2xl bg-white border-2 border-ink text-ink font-display text-xl font-extrabold px-5 py-4 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-blue-300"
+        >
+          Stop &amp; Check Another Call
+        </button>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 3: ACTIVE INTERVENTION SCREEN (CAUTION / HIGH RISK) ==================== -->
+    <div
+      id="interventionModal"
+      class="hidden fixed inset-0 z-50 overflow-y-auto bg-[#FFF5F5]"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="interventionVerdictTitle"
+    >
+      <!-- Top Calm Safety Strip -->
+      <div id="interventionTopBar" class="w-full bg-danger text-white px-5 py-3.5">
+        <div class="max-w-xl mx-auto flex items-center justify-between gap-3 flex-wrap">
+          <span class="font-display text-lg font-extrabold tracking-tight">VoiceGuard Active Protection</span>
+          <span id="alertEnginePill" class="px-3 py-1 rounded-full bg-white/20 text-sm font-bold text-white">
+            Checking with Gemini AI...
+          </span>
+        </div>
+      </div>
+
+      <div class="max-w-xl mx-auto px-5 py-6 pb-14 space-y-5">
+
+        <!-- a) Plain-English Verdict Card -->
+        <div class="rounded-3xl bg-white border-2 border-danger p-5 sm:p-6 space-y-3">
+          <div class="flex items-start gap-4">
+            <div id="verdictIconWrap" class="w-14 h-14 rounded-2xl bg-danger text-white flex items-center justify-center shrink-0" aria-hidden="true">
+              <svg class="w-8 h-8" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/>
+                <line x1="12" x2="12" y1="9" y2="13"/>
+                <line x1="12" x2="12.01" y1="17" y2="17"/>
+              </svg>
+            </div>
+            <div>
+              <span id="alertRiskBadge" class="inline-block px-3 py-1 rounded-lg bg-red-100 text-danger font-bold text-base mb-1.5">
+                High Risk Detected
+              </span>
+              <h2 id="interventionVerdictTitle" class="font-display text-3xl sm:text-4xl font-extrabold text-ink leading-tight">
+                LIKELY SCAM / CLONED VOICE
+              </h2>
+            </div>
+          </div>
+
+          <p id="alertPlainReason" class="text-xl text-ink leading-snug pt-1">
+            This caller is creating panic and showing strong signs of a synthetic voice. Pause before taking any action.
+          </p>
+        </div>
+
+        <!-- b) Highlighted ASK THIS TRAP QUESTION NOW Box -->
+        <div class="rounded-3xl bg-amber-50 border-2 border-amber-500 p-5 space-y-3">
+          <div class="flex items-center justify-between gap-2 flex-wrap">
+            <span class="px-3 py-1 rounded-lg bg-amber-500 text-white font-display text-base font-extrabold">
+              ASK THIS TRAP QUESTION NOW
+            </span>
+            <button
+              id="alertSwitchTrapBtn"
+              type="button"
+              class="px-3.5 py-2 rounded-xl bg-white border border-amber-500 text-sm font-bold text-ink hover:bg-amber-100 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amber-300"
+            >
+              Try another question
+            </button>
+          </div>
+          <p id="alertTrapQuestionText" class="font-display text-2xl font-extrabold text-ink leading-snug">
+            Ask them: What did we eat last Sunday?
+          </p>
+          <p class="text-base text-ink/85">
+            A voice cloner cannot answer personal family memories. If they avoid answering or rush you again, hang up.
+          </p>
+        </div>
+
+        <!-- c) 3-Step Physical Checklist -->
+        <div class="rounded-3xl bg-white border-2 border-slate-300 p-5 space-y-3.5">
+          <h3 class="font-display text-2xl font-extrabold text-ink">Follow these 3 calm steps:</h3>
+
+          <label class="flex items-start gap-4 p-3.5 rounded-2xl bg-slate-50 border-2 border-slate-200 cursor-pointer">
+            <input type="checkbox" class="mt-1 w-7 h-7 accent-safe rounded shrink-0" />
+            <span>
+              <span class="font-display text-xl font-bold text-ink block">1. Do NOT transfer money.</span>
+              <span class="text-base text-muted block">Do not open UPI, GPay, PhonePe, Paytm, or share any OTP.</span>
+            </span>
+          </label>
+
+          <label class="flex items-start gap-4 p-3.5 rounded-2xl bg-slate-50 border-2 border-slate-200 cursor-pointer">
+            <input type="checkbox" class="mt-1 w-7 h-7 accent-safe rounded shrink-0" />
+            <span>
+              <span class="font-display text-xl font-bold text-ink block">2. Hang up now.</span>
+              <span class="text-base text-muted block">Ignore threats to "stay on the line" or "keep it secret."</span>
+            </span>
+          </label>
+
+          <label class="flex items-start gap-4 p-3.5 rounded-2xl bg-slate-50 border-2 border-slate-200 cursor-pointer">
+            <input type="checkbox" class="mt-1 w-7 h-7 accent-safe rounded shrink-0" />
+            <span>
+              <span class="font-display text-xl font-bold text-ink block">3. Call your relative back on their saved number.</span>
+              <span class="text-base text-muted block">Dial the number saved in your phone contacts, not the caller's number.</span>
+            </span>
+          </label>
+        </div>
+
+        <!-- d) One-Tap Alert Family on WhatsApp Button -->
+        <a
+          id="whatsappAlertLink"
+          href="https://wa.me/?text=URGENT%20CHECK-IN%3A%20Someone%20called%20me%20pretending%20to%20be%20family%20and%20asking%20for%20urgent%20money.%20VoiceGuard%20flagged%20it%20as%20a%20likely%20scam.%20Please%20call%20me%20back%20on%20your%20saved%20number%20now."
+          target="_blank"
+          rel="noopener noreferrer"
+          class="tactile-whatsapp w-full min-h-[82px] rounded-2xl bg-safe hover:bg-[#0B663A] text-white px-6 py-4 flex items-center justify-center gap-3.5 text-center focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-emerald-300"
+        >
+          <svg class="w-8 h-8 shrink-0" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <path d="M12.03 2a10 10 0 0 0-8.62 15.05L2 22l5.1-1.34A10 10 0 1 0 12.03 2zm5.82 14.12c-.25.7-1.44 1.34-2 1.42-.51.08-1.15.11-1.85-.11-.43-.14-.98-.32-1.69-.63-2.97-1.28-4.91-4.29-5.06-4.49-.15-.2-1.21-1.61-1.21-3.07 0-1.46.76-2.18 1.03-2.48.27-.3.59-.38.79-.38h.57c.18 0 .43-.07.67.51.25.6.85 2.07.92 2.22.08.15.13.33.03.53-.1.2-.15.33-.3.5-.15.18-.32.4-.45.54-.15.15-.31.32-.13.62.18.3.79 1.3 1.7 2.11 1.17 1.04 2.15 1.36 2.45 1.51.3.15.48.13.66-.08.18-.2.76-.88.96-1.18.2-.3.4-.25.67-.15.27.1 1.74.82 2.04.97.3.15.5.22.57.35.08.12.08.73-.17 1.43z"/>
+          </svg>
+          <span class="font-display text-2xl font-extrabold">Alert Family on WhatsApp</span>
+        </a>
+
+        <!-- e) Collapsible "Why AI Flagged This" Drawer -->
+        <div class="rounded-3xl bg-white border-2 border-slate-300 overflow-hidden">
+          <button
+            id="whyFlaggedToggle"
+            type="button"
+            aria-expanded="false"
+            aria-controls="whyFlaggedContent"
+            class="w-full min-h-[68px] px-5 py-4 flex items-center justify-between gap-3 text-left bg-white hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-blue-300"
+          >
+            <span>
+              <span class="font-display text-xl font-bold text-ink block">Why AI Flagged This</span>
+              <span id="whyFlaggedSummary" class="text-base text-muted block">Tap to see exact voice pauses &amp; scam phrases caught</span>
+            </span>
+            <svg id="whyFlaggedChevron" class="w-7 h-7 text-ink shrink-0 transition-transform" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polyline points="6 9 12 15 18 9"/>
+            </svg>
+          </button>
+
+          <div id="whyFlaggedContent" class="hidden border-t-2 border-slate-200 p-5 space-y-4 bg-slate-50">
+            <div class="flex items-center justify-between gap-2 flex-wrap">
+              <span id="drawerEngineTag" class="px-3 py-1 rounded-lg bg-blue-100 text-shield font-bold text-sm">
+                Local Engine
+              </span>
+              <span id="drawerConfidence" class="text-base font-bold text-ink">
+                Confidence: --%
+              </span>
+            </div>
+
+            <div>
+              <h4 class="font-display text-lg font-bold text-ink mb-2">Voice &amp; Silence Measurements</h4>
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                <div class="rounded-xl bg-white border border-slate-300 p-3">
+                  <span class="text-xs font-bold text-muted block">Digital Silence Floor</span>
+                  <span id="drawerSilenceMetric" class="font-display text-xl font-extrabold text-ink">0%</span>
+                </div>
+                <div class="rounded-xl bg-white border border-slate-300 p-3">
+                  <span class="text-xs font-bold text-muted block">Unnatural AI Gaps</span>
+                  <span id="drawerPauseMetric" class="font-display text-xl font-extrabold text-ink">0 gaps</span>
+                </div>
+                <div class="rounded-xl bg-white border border-slate-300 p-3">
+                  <span class="text-xs font-bold text-muted block">Vocal Energy Flatness</span>
+                  <span id="drawerFlatMetric" class="font-display text-xl font-extrabold text-ink">0%</span>
+                </div>
+              </div>
+              <ul id="drawerAcousticList" class="mt-2.5 space-y-1.5 text-base text-ink list-disc list-inside"></ul>
+            </div>
+
+            <div>
+              <h4 class="font-display text-lg font-bold text-ink mb-2">Hook Phrases &amp; Manipulation Caught</h4>
+              <div id="drawerHookTags" class="flex flex-wrap gap-2 mb-2"></div>
+              <ul id="drawerHookList" class="space-y-1.5 text-base text-ink list-disc list-inside"></ul>
+            </div>
+
+            <div>
+              <h4 class="font-display text-lg font-bold text-ink mb-1">Words Heard</h4>
+              <p id="drawerTranscript" class="rounded-xl bg-white border border-slate-300 p-3 text-base text-ink"></p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Secondary Recovery Buttons -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+          <button
+            id="alertViewLiveBtn"
+            type="button"
+            class="tactile-secondary min-h-[64px] rounded-2xl bg-white border-2 border-slate-400 text-ink font-display text-lg font-bold px-4 py-3 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-blue-300"
+          >
+            View Live Audio Monitor
+          </button>
+          <button
+            id="alertResetBtn"
+            type="button"
+            class="tactile-secondary min-h-[64px] rounded-2xl bg-white border-2 border-ink text-ink font-display text-lg font-bold px-4 py-3 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-blue-300"
+          >
+            Check Another Call
+          </button>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    (function () {
+      'use strict';
+
+      // -------------------- CONSTANTS & STATE --------------------
+      const TRAP_QUESTIONS = [
+        'Ask them: What did we eat together last Sunday?',
+        'Ask them: What is our family nickname for your cousin?',
+        'Ask them: What color is the main front gate at our house?',
+        'Ask them: Which temple or market did we visit last month?',
+        'Ask them: Where do we keep the spare keys at home?',
+        'Ask them: What sweet dish did we make for the last festival?',
+        'Ask them: What is the name of our family pet or neighbor\'s dog?',
+        'Ask them: Which school did you attend in 5th standard?'
+      ];
+
+      const HOOK_PATTERNS = [
+        { label: 'accident', regex: /\baccident\b/gi, tactic: 'Fake Accident Crisis', weight: 22 },
+        { label: 'hospital', regex: /\bhospital\b/gi, tactic: 'Medical / Hospital Emergency', weight: 20 },
+        { label: 'police', regex: /\bpolice\b/gi, tactic: 'Police / Arrest Scare', weight: 22 },
+        { label: "don't tell anyone", regex: /\b(don't|do not)\s+tell\s+(anyone|anybody|mom|dad|family)\b/gi, tactic: 'Secrecy Pressure', weight: 26 },
+        { label: 'keep it secret', regex: /\bkeep\s+(it|this)\s+(a\s+)?secret\b/gi, tactic: 'Forced Secrecy', weight: 26 },
+        { label: 'stay on the line', regex: /\b(stay\s+on\s+the\s+line|don't\s+hang\s+up|do\s+not\s+hang\s+up)\b/gi, tactic: 'Isolation / Stay On Line', weight: 22 },
+        { label: 'UPI', regex: /\b(upi|gpay|phonepe|paytm)\b/gi, tactic: 'Instant Payment Request (UPI)', weight: 22 },
+        { label: 'send money right now', regex: /\b(send\s+money(\s+right\s+now)?|transfer\s+money(\s+now)?|pay\s+right\s+now)\b/gi, tactic: 'Immediate Money Demand', weight: 26 },
+        { label: 'urgent', regex: /\b(urgent|immediately|right\s+now|emergency)\b/gi, tactic: 'Artificial Panic / Urgency', weight: 15 }
+      ];
+
+      const DEMO_SCAM_SCRIPT = [
+        { atMs: 250, text: 'Papa, please listen fast, I had a terrible road accident near the flyover...' },
+        { atMs: 2450, text: "I am at the private hospital, the police are here. Don't tell anyone at home, keep it secret!" },
+        { atMs: 4450, text: 'Stay on the line and send money right now via UPI, it is urgent!' }
+      ];
+
+      const DEMO_SAFE_SCRIPT = [
+        { atMs: 350, text: 'Hi Ma, I just reached home from office safely. Traffic was a bit slow today.' },
+        { atMs: 2250, text: 'Did you and Papa have lunch on time? Remember to take your evening medicine.' },
+        { atMs: 4250, text: 'Okay, call me back whenever you feel like talking tonight. Love you, bye!' }
+      ];
+
+      const PCM_WORKLET_CODE = [
+        'class PcmRecorderProcessor extends AudioWorkletProcessor {',
+        '  process(inputs) {',
+        '    const input = inputs[0];',
+        '    if (input && input[0] && input[0].length > 0) {',
+        '      this.port.postMessage(input[0].slice());',
+        '    }',
+        '    return true;',
+        '  }',
+        '}',
+        "registerProcessor('voiceguard-pcm-processor', PcmRecorderProcessor);"
+      ].join('\n');
+
+      // DOM References
+      const els = {
+        headerStatusChip: document.getElementById('headerStatusChip'),
+        idleView: document.getElementById('idleView'),
+        monitorView: document.getElementById('monitorView'),
+        interventionModal: document.getElementById('interventionModal'),
+        startMicBtn: document.getElementById('startMicBtn'),
+        uploadNoteBtn: document.getElementById('uploadNoteBtn'),
+        audioUploadInput: document.getElementById('audioUploadInput'),
+        demoScamBtn: document.getElementById('demoScamBtn'),
+        demoSafeBtn: document.getElementById('demoSafeBtn'),
+        idleNotice: document.getElementById('idleNotice'),
+        idleNoticeText: document.getElementById('idleNoticeText'),
+
+        rotateTrapBtn: document.getElementById('rotateTrapBtn'),
+        layer1TrapText: document.getElementById('layer1TrapText'),
+        deepCheckBanner: document.getElementById('deepCheckBanner'),
+        livePulseDot: document.getElementById('livePulseDot'),
+        deepCheckStatusText: document.getElementById('deepCheckStatusText'),
+        engineBadge: document.getElementById('engineBadge'),
+        safeResultCard: document.getElementById('safeResultCard'),
+        safeReasonText: document.getElementById('safeReasonText'),
+        safeResetBtn: document.getElementById('safeResetBtn'),
+        reopenAlertBtn: document.getElementById('reopenAlertBtn'),
+
+        sourceLabel: document.getElementById('sourceLabel'),
+        meterSafe: document.getElementById('meterSafe'),
+        meterCaution: document.getElementById('meterCaution'),
+        meterHighRisk: document.getElementById('meterHighRisk'),
+        riskSummaryLine: document.getElementById('riskSummaryLine'),
+        waveformCanvas: document.getElementById('waveformCanvas'),
+        uploadAudioPlayerWrap: document.getElementById('uploadAudioPlayerWrap'),
+        uploadFileName: document.getElementById('uploadFileName'),
+        uploadAudioPlayer: document.getElementById('uploadAudioPlayer'),
+        metricSilenceVal: document.getElementById('metricSilenceVal'),
+        metricSilenceHint: document.getElementById('metricSilenceHint'),
+        metricPauseVal: document.getElementById('metricPauseVal'),
+        metricPauseHint: document.getElementById('metricPauseHint'),
+        metricFlatVal: document.getElementById('metricFlatVal'),
+        metricFlatHint: document.getElementById('metricFlatHint'),
+        speechEngineStatus: document.getElementById('speechEngineStatus'),
+        hookChipsContainer: document.getElementById('hookChipsContainer'),
+        transcriptBox: document.getElementById('transcriptBox'),
+        stopMonitorBtn: document.getElementById('stopMonitorBtn'),
+
+        interventionTopBar: document.getElementById('interventionTopBar'),
+        alertEnginePill: document.getElementById('alertEnginePill'),
+        alertRiskBadge: document.getElementById('alertRiskBadge'),
+        interventionVerdictTitle: document.getElementById('interventionVerdictTitle'),
+        alertPlainReason: document.getElementById('alertPlainReason'),
+        alertSwitchTrapBtn: document.getElementById('alertSwitchTrapBtn'),
+        alertTrapQuestionText: document.getElementById('alertTrapQuestionText'),
+        whatsappAlertLink: document.getElementById('whatsappAlertLink'),
+        whyFlaggedToggle: document.getElementById('whyFlaggedToggle'),
+        whyFlaggedChevron: document.getElementById('whyFlaggedChevron'),
+        whyFlaggedContent: document.getElementById('whyFlaggedContent'),
+        whyFlaggedSummary: document.getElementById('whyFlaggedSummary'),
+        drawerEngineTag: document.getElementById('drawerEngineTag'),
+        drawerConfidence: document.getElementById('drawerConfidence'),
+        drawerSilenceMetric: document.getElementById('drawerSilenceMetric'),
+        drawerPauseMetric: document.getElementById('drawerPauseMetric'),
+        drawerFlatMetric: document.getElementById('drawerFlatMetric'),
+        drawerAcousticList: document.getElementById('drawerAcousticList'),
+        drawerHookTags: document.getElementById('drawerHookTags'),
+        drawerHookList: document.getElementById('drawerHookList'),
+        drawerTranscript: document.getElementById('drawerTranscript'),
+        alertViewLiveBtn: document.getElementById('alertViewLiveBtn'),
+        alertResetBtn: document.getElementById('alertResetBtn')
+      };
+
+      // Session state
+      const state = {
+        active: false,
+        sessionId: 0,
+        source: 'live-mic',
+        trapIndex: 0,
+        audioCtx: null,
+        analyser: null,
+        micStream: null,
+        workletNode: null,
+        mediaRecorder: null,
+        recordedBlobs: [],
+        recordedMime: 'audio/wav',
+        pcmChunks: [],
+        pendingRmsSamples: [],
+        recognition: null,
+        analysisIntervalId: null,
+        countdownIntervalId: null,
+        demoTimers: [],
+        demoNodes: [],
+        objectUrl: null,
+        elapsedMs: 0,
+        deepCheckTriggered: false,
+        deepCheckComplete: false,
+        alertTriggered: false,
+        alertDismissedToMonitor: false,
+        transcript: '',
+        interimTranscript: '',
+        caughtHooks: [],
+        hookTactics: [],
+        metrics: {
+          silenceFloorPct: 0,
+          unnaturalPauseCount: 0,
+          maxPauseGapMs: 0,
+          energyFlatnessPct: 0,
+          rmsMean: 0,
+          durationSec: 0
+        },
+        frameTracker: {
+          startedSpeaking: false,
+          peakActiveRms: 0.04,
+          activeRmsList: [],
+          pauseFrameCount: 0,
+          digitalZeroPauseFrames: 0,
+          consecutiveZeroGapFrames: 0,
+          totalFrames: 0
+        },
+        localRisk: 'Safe',
+        finalResult: null
+      };
+
+      // -------------------- UTILITY HELPERS --------------------
+      function escapeHtml(text) {
+        return String(text || '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;');
+      }
+
+      function pickRandomTrapIndex() {
+        return Math.floor(Math.random() * TRAP_QUESTIONS.length);
+      }
+
+      function rotateTrapQuestion() {
+        state.trapIndex = (state.trapIndex + 1) % TRAP_QUESTIONS.length;
+        const q = TRAP_QUESTIONS[state.trapIndex];
+        els.layer1TrapText.textContent = q;
+        els.alertTrapQuestionText.textContent = q;
+      }
+
+      function showIdleNotice(message) {
+        els.idleNoticeText.textContent = message;
+        els.idleNotice.classList.remove('hidden');
+      }
+
+      function hideIdleNotice() {
+        els.idleNotice.classList.add('hidden');
+      }
+
+      // -------------------- HOOK SCANNER (SPEED LAYER 2) --------------------
+      function scanTranscriptForHooks(fullText) {
+        const text = String(fullText || '');
+        const caughtLabels = [];
+        const tactics = [];
+        let hookScore = 0;
+
+        for (const rule of HOOK_PATTERNS) {
+          rule.regex.lastIndex = 0;
+          if (rule.regex.test(text)) {
+            caughtLabels.push(rule.label);
+            tactics.push(rule.tactic);
+            hookScore += rule.weight;
+          }
+        }
+
+        return { caughtLabels, tactics, hookScore };
+      }
+
+      function formatHighlightedTranscript(text) {
+        if (!text || !text.trim()) return 'Waiting for caller to speak...';
+        let escaped = escapeHtml(text);
+        const combinedRegex = /\b(accident|hospital|police|(?:don't|do not)\s+tell\s+(?:anyone|anybody|mom|dad|family)|keep\s+(?:it|this)\s+(?:a\s+)?secret|stay\s+on\s+the\s+line|don't\s+hang\s+up|do\s+not\s+hang\s+up|upi|gpay|phonepe|paytm|send\s+money(?:\s+right\s+now)?|transfer\s+money(?:\s+now)?|pay\s+right\s+now|urgent|immediately|right\s+now|emergency)\b/gi;
+        return escaped.replace(combinedRegex, '<span class="hook-highlight">$1</span>');
+      }
+
+      // -------------------- ACOUSTIC ANALYZER (250ms WINDOWS) --------------------
+      function resetFrameTracker() {
+        state.frameTracker = {
+          startedSpeaking: false,
+          peakActiveRms: 0.04,
+          activeRmsList: [],
+          pauseFrameCount: 0,
+          digitalZeroPauseFrames: 0,
+          consecutiveZeroGapFrames: 0,
+          totalFrames: 0
+        };
+        state.metrics = {
+          silenceFloorPct: 0,
+          unnaturalPauseCount: 0,
+          maxPauseGapMs: 0,
+          energyFlatnessPct: 0,
+          rmsMean: 0,
+          durationSec: 0
+        };
+      }
+
+      function processAcousticFrame(rmsValue) {
+        const ft = state.frameTracker;
+        ft.totalFrames += 1;
+
+        const DIGITAL_ZERO_THRESHOLD = 0.0009;
+        if (rmsValue > ft.peakActiveRms) {
+          ft.peakActiveRms = rmsValue;
+        }
+        const activeSpeechThreshold = Math.max(0.014, ft.peakActiveRms * 0.22);
+
+        if (rmsValue >= activeSpeechThreshold) {
+          // Speech frame
+          if (ft.startedSpeaking && ft.consecutiveZeroGapFrames >= 2) {
+            state.metrics.unnaturalPauseCount += 1;
+            const gapMs = ft.consecutiveZeroGapFrames * 250;
+            if (gapMs > state.metrics.maxPauseGapMs) {
+              state.metrics.maxPauseGapMs = gapMs;
+            }
+          }
+          ft.startedSpeaking = true;
+          ft.consecutiveZeroGapFrames = 0;
+          ft.activeRmsList.push(rmsValue);
+        } else if (ft.startedSpeaking) {
+          // Pause frame after speech started
+          ft.pauseFrameCount += 1;
+          if (rmsValue < DIGITAL_ZERO_THRESHOLD) {
+            ft.digitalZeroPauseFrames += 1;
+            ft.consecutiveZeroGapFrames += 1;
+            const currentGapMs = ft.consecutiveZeroGapFrames * 250;
+            if (currentGapMs > state.metrics.maxPauseGapMs && ft.consecutiveZeroGapFrames >= 2) {
+              // Track ongoing dead-silence gap as soon as it crosses 500ms
+              state.metrics.maxPauseGapMs = currentGapMs;
+            }
+          } else {
+            // Natural ambient room noise inside pause
+            if (ft.consecutiveZeroGapFrames >= 2) {
+              state.metrics.unnaturalPauseCount += 1;
+              const gapMs = ft.consecutiveZeroGapFrames * 250;
+              if (gapMs > state.metrics.maxPauseGapMs) {
+                state.metrics.maxPauseGapMs = gapMs;
+              }
+            }
+            ft.consecutiveZeroGapFrames = 0;
+          }
+        }
+
+        // Compute Digital Silence Floor %
+        if (ft.pauseFrameCount >= 1) {
+          state.metrics.silenceFloorPct = Math.round(
+            (ft.digitalZeroPauseFrames / ft.pauseFrameCount) * 100
+          );
+        } else if (ft.consecutiveZeroGapFrames >= 2) {
+          state.metrics.silenceFloorPct = 85;
+        }
+
+        // Compute Vocal Energy Flatness %
+        if (ft.activeRmsList.length >= 3) {
+          const n = ft.activeRmsList.length;
+          const mean = ft.activeRmsList.reduce((acc, v) => acc + v, 0) / n;
+          let sqDiff = 0;
+          for (let i = 0; i < n; i++) {
+            const d = ft.activeRmsList[i] - mean;
+            sqDiff += d * d;
+          }
+          const stdDev = Math.sqrt(sqDiff / n);
+          const cv = mean > 0 ? stdDev / mean : 0;
+          const flatness = Math.max(5, Math.min(96, Math.round((1 - Math.min(cv / 0.55, 1)) * 100)));
+          state.metrics.energyFlatnessPct = flatness;
+          state.metrics.rmsMean = Number(mean.toFixed(4));
+        }
+
+        state.metrics.durationSec = Number((ft.totalFrames * 0.25).toFixed(1));
+      }
+
+      function computeBufferRms(samples) {
+        if (!samples || samples.length === 0) return 0;
+        let sum = 0;
+        for (let i = 0; i < samples.length; i++) {
+          sum += samples[i] * samples[i];
+        }
+        return Math.sqrt(sum / samples.length);
+      }
+
+      function analyzeDecodedAudioBuffer(audioBuffer) {
+        resetFrameTracker();
+        const channelData = audioBuffer.getChannelData(0);
+        const step = Math.max(1, Math.floor(audioBuffer.sampleRate * 0.25));
+
+        for (let offset = 0; offset < channelData.length; offset += step) {
+          const end = Math.min(channelData.length, offset + step);
+          let sum = 0;
+          for (let i = offset; i < end; i++) {
+            sum += channelData[i] * channelData[i];
+          }
+          const rms = Math.sqrt(sum / Math.max(1, end - offset));
+          processAcousticFrame(rms);
+        }
+        state.metrics.durationSec = Number(audioBuffer.duration.toFixed(1));
+      }
+
+      // -------------------- WAV ENCODER & AUDIO UTILS --------------------
+      function downsampleTo16k(floatSamples, inputSampleRate) {
+        const targetRate = 16000;
+        if (!floatSamples || floatSamples.length === 0) return new Float32Array(0);
+        if (inputSampleRate === targetRate) return floatSamples;
+        const ratio = inputSampleRate / targetRate;
+        const newLength = Math.max(1, Math.round(floatSamples.length / ratio));
+        const result = new Float32Array(newLength);
+        let offsetResult = 0;
+        let offsetBuffer = 0;
+        while (offsetResult < result.length) {
+          const nextOffsetBuffer = Math.round((offsetResult + 1) * ratio);
+          let accum = 0;
+          let count = 0;
+          for (let i = offsetBuffer; i < nextOffsetBuffer && i < floatSamples.length; i++) {
+            accum += floatSamples[i];
+            count++;
+          }
+          result[offsetResult] = count > 0 ? accum / count : 0;
+          offsetResult++;
+          offsetBuffer = nextOffsetBuffer;
+        }
+        return result;
+      }
+
+      function encodeWavBase64(floatSamples16k, sampleRate) {
+        const length = floatSamples16k.length;
+        const buffer = new ArrayBuffer(44 + length * 2);
+        const view = new DataView(buffer);
+
+        function writeStr(offset, str) {
+          for (let i = 0; i < str.length; i++) {
+            view.setUint8(offset + i, str.charCodeAt(i));
+          }
+        }
+
+        writeStr(0, 'RIFF');
+        view.setUint32(4, 36 + length * 2, true);
+        writeStr(8, 'WAVE');
+        writeStr(12, 'fmt ');
+        view.setUint32(16, 16, true);
+        view.setUint16(20, 1, true);
+        view.setUint16(22, 1, true);
+        view.setUint32(24, sampleRate, true);
+        view.setUint32(28, sampleRate * 2, true);
+        view.setUint16(32, 2, true);
+        view.setUint16(34, 16, true);
+        writeStr(36, 'data');
+        view.setUint32(40, length * 2, true);
+
+        let offset = 44;
+        for (let i = 0; i < length; i++) {
+          const clamped = Math.max(-1, Math.min(1, floatSamples16k[i]));
+          view.setInt16(offset, clamped < 0 ? clamped * 0x8000 : clamped * 0x7fff, true);
+          offset += 2;
+        }
+
+        return arrayBufferToBase64(buffer);
+      }
+
+      function arrayBufferToBase64(buffer) {
+        const bytes = new Uint8Array(buffer);
+        const chunkSize = 0x8000;
+        let binary = '';
+        for (let i = 0; i < bytes.length; i += chunkSize) {
+          binary += String.fromCharCode.apply(null, bytes.subarray(i, i + chunkSize));
+        }
+        return btoa(binary);
+      }
+
+      function flattenPcmChunks(chunks) {
+        let total = 0;
+        for (let i = 0; i < chunks.length; i++) total += chunks[i].length;
+        const out = new Float32Array(total);
+        let offset = 0;
+        for (let i = 0; i < chunks.length; i++) {
+          out.set(chunks[i], offset);
+          offset += chunks[i].length;
+        }
+        return out;
+      }
+
+      function blobToBase64(blob) {
+        return new Promise((resolve) => {
+          const reader = new FileReader();
+          reader.onloadend = () => {
+            const str = String(reader.result || '');
+            resolve(str.includes(',') ? str.split(',').pop() : str);
+          };
+          reader.onerror = () => resolve('');
+          reader.readAsDataURL(blob);
+        });
+      }
+
+      // -------------------- SCORING & LOCAL FALLBACK ENGINE --------------------
+      function evaluateLocalRisk() {
+        const m = state.metrics;
+        const combinedText = (state.transcript + ' ' + state.interimTranscript).trim();
+        const hookScan = scanTranscriptForHooks(combinedText);
+        state.caughtHooks = hookScan.caughtLabels;
+        state.hookTactics = hookScan.tactics;
+
+        let acousticScore = 0;
+        const acousticFlags = [];
+
+        if (m.silenceFloorPct >= 55) {
+          acousticFlags.push(
+            `Digital Silence Floor (${m.silenceFloorPct}% of pauses hit near-zero digital silence)`
+          );
+          acousticScore += m.silenceFloorPct >= 75 ? 24 : 15;
+        }
+        if (m.unnaturalPauseCount >= 1 || m.maxPauseGapMs >= 550) {
+          acousticFlags.push(
+            `Unnatural AI Pause Gaps (${m.unnaturalPauseCount} abrupt gaps, longest ${m.maxPauseGapMs} ms)`
+          );
+          acousticScore += m.unnaturalPauseCount >= 2 || m.maxPauseGapMs >= 850 ? 22 : 12;
+        }
+        if (m.energyFlatnessPct >= 62) {
+          acousticFlags.push(
+            `Vocal Energy Flatness (${m.energyFlatnessPct}% flat loudness without natural emotion)`
+          );
+          acousticScore += m.energyFlatnessPct >= 75 ? 16 : 10;
+        }
+
+        const totalScore = Math.min(99, hookScan.hookScore + acousticScore);
+
+        let risk = 'Safe';
+        if (
+          totalScore >= 58 ||
+          (hookScan.caughtLabels.length >= 2 && acousticFlags.length >= 1) ||
+          hookScan.caughtLabels.length >= 3
+        ) {
+          risk = 'High Risk';
+        } else if (
+          totalScore >= 28 ||
+          hookScan.caughtLabels.length >= 1 ||
+          acousticFlags.length >= 2
+        ) {
+          risk = 'Caution';
+        }
+
+        state.localRisk = risk;
+        return {
+          riskLevel: risk,
+          totalScore,
+          hookScan,
+          acousticFlags
+        };
+      }
+
+      function buildClientFallbackResult(fallbackReason) {
+        const evalRes = evaluateLocalRisk();
+        const riskLevel = evalRes.riskLevel;
+        const totalScore = evalRes.totalScore;
+
+        let confidence = 72;
+        if (riskLevel === 'High Risk') {
+          confidence = Math.min(97, Math.max(82, 70 + Math.round(totalScore * 0.28)));
+        } else if (riskLevel === 'Caution') {
+          confidence = Math.min(84, Math.max(66, 55 + Math.round(totalScore * 0.4)));
+        } else {
+          confidence = Math.min(94, Math.max(78, 92 - totalScore));
+        }
+
+        let plainEnglishReason =
+          'Voice rhythm and background sound look natural, with no urgent money or secrecy phrases heard.';
+        if (riskLevel === 'High Risk') {
+          if (evalRes.hookScan.caughtLabels.length > 0 && evalRes.acousticFlags.length > 0) {
+            plainEnglishReason =
+              'This call combines classic scam panic words (urgent money, emergency, or secrecy) with robotic pauses and dead-flat silence seen in AI voice clones.';
+          } else if (evalRes.hookScan.caughtLabels.length > 0) {
+            plainEnglishReason =
+              'The caller is pushing panic, secrecy, or immediate UPI payment. A real relative in trouble will let you hang up and call back.';
+          } else {
+            plainEnglishReason =
+              'The voice audio contains unnatural digital silence gaps and flat robotic tone typical of an AI cloned voice.';
+          }
+        } else if (riskLevel === 'Caution') {
+          plainEnglishReason =
+            'Some warning signs were detected in the voice pauses or words. Ask a personal family question before doing anything.';
+        }
+
+        return {
+          riskLevel,
+          confidence,
+          plainEnglishReason,
+          detectedHookTactics: evalRes.hookScan.caughtLabels.map((lbl, idx) => {
+            const tactic = evalRes.hookScan.tactics[idx] || 'Hook Pressure';
+            return `${tactic} ("${lbl}")`;
+          }),
+          acousticFlags: evalRes.acousticFlags,
+          recommendedTrapQuestion: TRAP_QUESTIONS[state.trapIndex],
+          engine: 'local-fallback',
+          fallbackReason
+        };
+      }
+
+      // -------------------- UI RENDERERS --------------------
+      function renderLiveMetricsAndMeter() {
+        const m = state.metrics;
+        const evalRes = evaluateLocalRisk();
+        const combinedText = (state.transcript + ' ' + state.interimTranscript).trim();
+
+        // Update 3-state Risk Meter
+        const resetClasses = 'rounded-2xl border-2 border-slate-200 bg-slate-50 px-3 py-3 text-center opacity-55';
+        els.meterSafe.className = resetClasses;
+        els.meterSafe.querySelector('span').className = 'font-display text-lg font-extrabold text-muted block';
+        els.meterCaution.className = resetClasses;
+        els.meterCaution.querySelector('span').className = 'font-display text-lg font-extrabold text-muted block';
+        els.meterHighRisk.className = resetClasses;
+        els.meterHighRisk.querySelector('span').className = 'font-display text-lg font-extrabold text-muted block';
+
+        const displayRisk = state.finalResult ? state.finalResult.riskLevel : evalRes.riskLevel;
+
+        if (displayRisk === 'High Risk') {
+          els.meterHighRisk.className = 'rounded-2xl border-2 border-danger bg-red-50 px-3 py-3 text-center';
+          els.meterHighRisk.querySelector('span').className = 'font-display text-lg font-extrabold text-danger block';
+          els.riskSummaryLine.textContent = 'High Risk: Cloned voice gaps or scam panic tactics detected!';
+          els.headerStatusChip.textContent = 'High Risk';
+          els.headerStatusChip.className = 'px-3.5 py-1.5 rounded-full bg-red-100 border border-danger text-sm font-bold text-danger';
+        } else if (displayRisk === 'Caution') {
+          els.meterCaution.className = 'rounded-2xl border-2 border-amber-500 bg-amber-50 px-3 py-3 text-center';
+          els.meterCaution.querySelector('span').className = 'font-display text-lg font-extrabold text-caution block';
+          els.riskSummaryLine.textContent = 'Caution: Suspicious pauses or urgency words heard. Pause and verify.';
+          els.headerStatusChip.textContent = 'Caution';
+          els.headerStatusChip.className = 'px-3.5 py-1.5 rounded-full bg-amber-100 border border-amber-500 text-sm font-bold text-caution';
+        } else {
+          els.meterSafe.className = 'rounded-2xl border-2 border-safe bg-emerald-50 px-3 py-3 text-center';
+          els.meterSafe.querySelector('span').className = 'font-display text-lg font-extrabold text-safe block';
+          els.riskSummaryLine.textContent = state.deepCheckComplete
+            ? 'Safe: Voice sounds natural with no scam urgency.'
+            : 'Safe so far: Monitoring voice sound and words...';
+          els.headerStatusChip.textContent = state.deepCheckComplete ? 'Safe' : 'Listening';
+          els.headerStatusChip.className = 'px-3.5 py-1.5 rounded-full bg-emerald-100 border border-safe text-sm font-bold text-safe';
+        }
+
+        // Update 3 Acoustic Telemetry Cards
+        els.metricSilenceVal.textContent = `${m.silenceFloorPct}%`;
+        if (m.silenceFloorPct >= 55) {
+          els.metricSilenceVal.className = 'font-display text-2xl font-extrabold text-danger block mt-0.5';
+          els.metricSilenceHint.textContent = 'Abnormally dead silence';
+        } else {
+          els.metricSilenceVal.className = 'font-display text-2xl font-extrabold text-ink block mt-0.5';
+          els.metricSilenceHint.textContent = 'Normal room sound';
+        }
+
+        els.metricPauseVal.textContent = `${m.unnaturalPauseCount} gap${m.unnaturalPauseCount === 1 ? '' : 's'}`;
+        if (m.unnaturalPauseCount >= 1 || m.maxPauseGapMs >= 550) {
+          els.metricPauseVal.className = 'font-display text-2xl font-extrabold text-danger block mt-0.5';
+          els.metricPauseHint.textContent = `Longest: ${m.maxPauseGapMs} ms`;
+        } else {
+          els.metricPauseVal.className = 'font-display text-2xl font-extrabold text-ink block mt-0.5';
+          els.metricPauseHint.textContent = 'Natural rhythm';
+        }
+
+        els.metricFlatVal.textContent = `${m.energyFlatnessPct}%`;
+        if (m.energyFlatnessPct >= 62) {
+          els.metricFlatVal.className = 'font-display text-2xl font-extrabold text-caution block mt-0.5';
+          els.metricFlatHint.textContent = 'Flat robotic tone';
+        } else {
+          els.metricFlatVal.className = 'font-display text-2xl font-extrabold text-ink block mt-0.5';
+          els.metricFlatHint.textContent = 'Natural voice emotion';
+        }
+
+        // Render Hook Chips & Highlighted Transcript
+        if (evalRes.hookScan.caughtLabels.length > 0) {
+          els.hookChipsContainer.classList.remove('hidden');
+          els.hookChipsContainer.classList.add('flex');
+          els.hookChipsContainer.innerHTML = evalRes.hookScan.caughtLabels
+            .map(
+              (lbl) =>
+                `<span class="px-3 py-1 rounded-full bg-red-100 border border-red-400 text-danger text-sm font-bold">Flagged: "${escapeHtml(lbl)}"</span>`
+            )
+            .join('');
+        } else {
+          els.hookChipsContainer.classList.add('hidden');
+          els.hookChipsContainer.classList.remove('flex');
+          els.hookChipsContainer.innerHTML = '';
+        }
+
+        els.transcriptBox.innerHTML = formatHighlightedTranscript(combinedText);
+
+        // Trigger Active Intervention Screen cleanly after Layer 2 has had ~2.3s to visibly update,
+        // or immediately on High Risk after 2.2s, or immediately once Gemini finishes.
+        if (
+          !state.alertTriggered &&
+          !state.alertDismissedToMonitor &&
+          (displayRisk === 'High Risk' || displayRisk === 'Caution')
+        ) {
+          const minDelayMet =
+            state.source === 'whatsapp-upload' ||
+            state.deepCheckComplete ||
+            (displayRisk === 'High Risk' && state.elapsedMs >= 2200) ||
+            (displayRisk === 'Caution' && state.elapsedMs >= 3200);
+
+          if (minDelayMet) {
+            const interimAlertData = state.finalResult || buildClientFallbackResult('Live Layer 2 detection');
+            openInterventionScreen(interimAlertData, !state.deepCheckComplete);
+          }
+        } else if (state.alertTriggered && !state.deepCheckComplete) {
+          // Keep drawer metrics synced while awaiting 5s Gemini check
+          populateWhyFlaggedDrawer(buildClientFallbackResult('Live Layer 2 detection'));
+        }
+      }
+
+      function populateWhyFlaggedDrawer(result) {
+        const m = state.metrics;
+        const combinedText = (state.transcript + ' ' + state.interimTranscript).trim();
+        const hookLabels = state.caughtHooks.length > 0 ? state.caughtHooks : result.detectedHookTactics || [];
+
+        els.drawerConfidence.textContent = `Confidence: ${result.confidence}%`;
+        if (result.engine === 'gemini-2.5-flash') {
+          els.drawerEngineTag.textContent = 'Verified by Gemini 2.5 Flash';
+          els.drawerEngineTag.className = 'px-3 py-1 rounded-lg bg-blue-100 text-shield font-bold text-sm';
+        } else {
+          els.drawerEngineTag.textContent = 'Local Shield Mode';
+          els.drawerEngineTag.className = 'px-3 py-1 rounded-lg bg-amber-100 text-caution font-bold text-sm';
+        }
+
+        els.drawerSilenceMetric.textContent = `${m.silenceFloorPct}%`;
+        els.drawerPauseMetric.textContent = `${m.unnaturalPauseCount} gaps (${m.maxPauseGapMs} ms)`;
+        els.drawerFlatMetric.textContent = `${m.energyFlatnessPct}%`;
+
+        const acousticList =
+          result.acousticFlags && result.acousticFlags.length > 0
+            ? result.acousticFlags
+            : ['No major acoustic cloning gaps detected yet'];
+        els.drawerAcousticList.innerHTML = acousticList
+          .map((item) => `<li>${escapeHtml(item)}</li>`)
+          .join('');
+
+        if (hookLabels.length > 0) {
+          els.drawerHookTags.innerHTML = hookLabels
+            .map(
+              (tag) =>
+                `<span class="px-2.5 py-1 rounded-lg bg-red-100 border border-red-300 text-danger text-sm font-bold">${escapeHtml(tag)}</span>`
+            )
+            .join('');
+        } else {
+          els.drawerHookTags.innerHTML =
+            '<span class="text-sm text-muted">No specific panic keywords matched in transcript.</span>';
+        }
+
+        const tacticsList =
+          result.detectedHookTactics && result.detectedHookTactics.length > 0
+            ? result.detectedHookTactics
+            : ['None identified in transcript'];
+        els.drawerHookList.innerHTML = tacticsList
+          .map((item) => `<li>${escapeHtml(item)}</li>`)
+          .join('');
+
+        els.drawerTranscript.innerHTML = formatHighlightedTranscript(
+          combinedText || 'Audio analyzed directly from voice recording.'
+        );
+
+        const totalFlags =
+          (result.acousticFlags ? result.acousticFlags.length : 0) +
+          (result.detectedHookTactics ? result.detectedHookTactics.length : 0);
+        els.whyFlaggedSummary.textContent =
+          totalFlags > 0
+            ? `${totalFlags} warning signal${totalFlags === 1 ? '' : 's'} recorded — tap to inspect`
+            : 'Tap to see exact voice pauses & words caught';
+      }
+
+      function openInterventionScreen(result, stillVerifyingWithGemini) {
+        state.alertTriggered = true;
+        els.reopenAlertBtn.classList.remove('hidden');
+
+        const isHigh = result.riskLevel === 'High Risk';
+        els.interventionTopBar.className = isHigh
+          ? 'w-full bg-danger text-white px-5 py-3.5'
+          : 'w-full bg-caution text-white px-5 py-3.5';
+
+        if (stillVerifyingWithGemini) {
+          els.alertEnginePill.textContent = 'Running 5s Gemini AI check...';
+        } else if (result.engine === 'gemini-2.5-flash') {
+          els.alertEnginePill.textContent = 'Verified by Gemini 2.5 Flash';
+        } else if (result.fallbackReason && result.fallbackReason.includes('not configured')) {
+          els.alertEnginePill.textContent = 'Local Shield Mode (API Key Missing)';
+        } else {
+          els.alertEnginePill.textContent = 'Local Shield Mode (Offline Fallback)';
+        }
+
+        els.alertRiskBadge.textContent = isHigh
+          ? `High Risk (${result.confidence}% confidence)`
+          : `Caution (${result.confidence}% confidence)`;
+        els.alertRiskBadge.className = isHigh
+          ? 'inline-block px-3 py-1 rounded-lg bg-red-100 text-danger font-bold text-base mb-1.5'
+          : 'inline-block px-3 py-1 rounded-lg bg-amber-100 text-caution font-bold text-base mb-1.5';
+
+        els.interventionVerdictTitle.textContent = isHigh
+          ? 'LIKELY SCAM / CLONED VOICE'
+          : 'SUSPICIOUS CALL — VERIFY FIRST';
+
+        els.alertPlainReason.textContent = result.plainEnglishReason;
+
+        const trapQ =
+          result.recommendedTrapQuestion && result.recommendedTrapQuestion.trim()
+            ? result.recommendedTrapQuestion.trim()
+            : TRAP_QUESTIONS[state.trapIndex];
+        els.alertTrapQuestionText.textContent = trapQ;
+
+        // Build prefilled WhatsApp Urgent Check-In message
+        const caughtSummary =
+          state.caughtHooks.length > 0 ? ` Words heard: ${state.caughtHooks.slice(0, 4).join(', ')}.` : '';
+        const waMessage =
+          `URGENT FAMILY CHECK-IN: Someone just called me using what sounded like a relative's voice asking for urgent help/money.${caughtSummary} ` +
+          `VoiceGuard flagged this as "${result.riskLevel}". Please call me right back on your regular saved number so I know you are safe.`;
+        els.whatsappAlertLink.href = `https://wa.me/?text=${encodeURIComponent(waMessage)}`;
+
+        populateWhyFlaggedDrawer(result);
+
+        if (!state.alertDismissedToMonitor) {
+          els.interventionModal.classList.remove('hidden');
+        }
+      }
+
+      function drawWaveformLoop(sessionId) {
+        if (!state.active || state.sessionId !== sessionId) return;
+        const canvas = els.waveformCanvas;
+        const ctx = canvas.getContext('2d');
+        const width = canvas.width;
+        const height = canvas.height;
+
+        ctx.clearRect(0, 0, width, height);
+        ctx.fillStyle = '#F1F5F9';
+        ctx.fillRect(0, 0, width, height);
+
+        const bars = 36;
+        const gap = 4;
+        const barWidth = (width - gap * (bars - 1)) / bars;
+
+        if (state.analyser) {
+          const data = new Uint8Array(state.analyser.frequencyBinCount);
+          state.analyser.getByteFrequencyData(data);
+          const step = Math.max(1, Math.floor(data.length / bars));
+
+          for (let i = 0; i < bars; i++) {
+            const val = data[i * step] / 255;
+            const barH = Math.max(6, Math.round(val * (height - 12)));
+            const x = i * (barWidth + gap);
+            const y = Math.round((height - barH) / 2);
+            ctx.fillStyle =
+              state.localRisk === 'High Risk'
+                ? '#B91C1C'
+                : state.localRisk === 'Caution'
+                ? '#B45309'
+                : '#0B57D0';
+            ctx.fillRect(x, y, barWidth, barH);
+          }
+        } else {
+          // Flat calm line when paused/idle
+          ctx.fillStyle = '#94A3B8';
+          ctx.fillRect(0, Math.round(height / 2) - 1, width, 2);
+        }
+
+        requestAnimationFrame(() => drawWaveformLoop(sessionId));
+      }
+
+      // -------------------- SPEED LAYER 3: 5-SECOND GEMINI API CALL --------------------
+      async function triggerDeepAnalysis(sessionId, explicitAudioPayload) {
+        if (state.sessionId !== sessionId || state.deepCheckTriggered) return;
+        state.deepCheckTriggered = true;
+
+        els.deepCheckStatusText.textContent = 'Running 5-second Gemini AI deep voice check...';
+        els.engineBadge.textContent = 'Checking with AI...';
+        els.alertEnginePill.textContent = 'Checking with Gemini AI...';
+
+        let audioBase64 = '';
+        let mimeType = 'audio/wav';
+
+        if (explicitAudioPayload && explicitAudioPayload.audioBase64) {
+          audioBase64 = explicitAudioPayload.audioBase64;
+          mimeType = explicitAudioPayload.mimeType || 'audio/wav';
+        } else if (state.pcmChunks.length > 0 && state.audioCtx) {
+          const merged = flattenPcmChunks(state.pcmChunks);
+          const downsampled = downsampleTo16k(merged, state.audioCtx.sampleRate);
+          // Cap to ~8 seconds (128,000 samples) to stay small & fast
+          const capped = downsampled.length > 128000 ? downsampled.slice(0, 128000) : downsampled;
+          audioBase64 = encodeWavBase64(capped, 16000);
+          mimeType = 'audio/wav';
+        } else if (state.recordedBlobs.length > 0) {
+          const blob = new Blob(state.recordedBlobs, { type: state.recordedMime || 'audio/webm' });
+          audioBase64 = await blobToBase64(blob);
+          mimeType = state.recordedMime || 'audio/webm';
+        }
+
+        const transcriptText = (state.transcript + ' ' + state.interimTranscript).trim();
+        const requestBody = {
+          audioBase64,
+          mimeType,
+          transcript: transcriptText,
+          metrics: { ...state.metrics },
+          source: state.source
+        };
+
+        let result;
+        try {
+          const res = await fetch('/api/analyze', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(requestBody)
+          });
+
+          if (!res.ok) {
+            result = buildClientFallbackResult(`Server returned HTTP ${res.status}`);
+          } else {
+            const json = await res.json();
+            if (!json || !json.riskLevel) {
+              result = buildClientFallbackResult('Invalid server response');
+            } else {
+              result = json;
+            }
+          }
+        } catch {
+          result = buildClientFallbackResult('Offline / Static server fallback');
+        }
+
+        if (state.sessionId !== sessionId) return;
+
+        // Safety safeguard: if local speech scanner already caught explicit High Risk Hook phrases
+        // and an external fallback returned lower risk, keep local High Risk protection active
+        const localEval = evaluateLocalRisk();
+        if (
+          localEval.riskLevel === 'High Risk' &&
+          result.riskLevel === 'Safe' &&
+          result.engine === 'local-fallback'
+        ) {
+          result = buildClientFallbackResult(result.fallbackReason || 'Local safety override');
+        }
+
+        state.deepCheckComplete = true;
+        state.finalResult = result;
+        state.localRisk = result.riskLevel;
+
+        if (result.engine === 'gemini-2.5-flash') {
+          els.engineBadge.textContent = 'Verified by Gemini 2.5 Flash';
+          els.engineBadge.className = 'px-3 py-1 rounded-full bg-blue-100 border border-shield text-sm font-bold text-shield';
+          els.deepCheckStatusText.textContent = '5-second AI deep voice check complete';
+        } else {
+          const reasonLabel = result.fallbackReason && result.fallbackReason.includes('not configured')
+            ? 'Local Shield Mode (API Key Missing)'
+            : 'Local Shield Mode (Offline Fallback)';
+          els.engineBadge.textContent = reasonLabel;
+          els.engineBadge.className = 'px-3 py-1 rounded-full bg-amber-100 border border-amber-500 text-sm font-bold text-caution';
+          els.deepCheckStatusText.textContent = '5-second voice check complete (local backup engine)';
+        }
+
+        els.livePulseDot.classList.remove('listening-pulse');
+        els.livePulseDot.className =
+          result.riskLevel === 'High Risk'
+            ? 'w-4 h-4 rounded-full bg-danger shrink-0'
+            : result.riskLevel === 'Caution'
+            ? 'w-4 h-4 rounded-full bg-caution shrink-0'
+            : 'w-4 h-4 rounded-full bg-safe shrink-0';
+
+        renderLiveMetricsAndMeter();
+
+        if (result.riskLevel === 'Caution' || result.riskLevel === 'High Risk') {
+          els.safeResultCard.classList.add('hidden');
+          openInterventionScreen(result, false);
+        } else {
+          // Confirmed Safe!
+          els.safeResultCard.classList.remove('hidden');
+          els.safeReasonText.textContent = result.plainEnglishReason;
+          els.interventionModal.classList.add('hidden');
+          els.reopenAlertBtn.classList.add('hidden');
+        }
+      }
+
+      // -------------------- SPEECH RECOGNITION (WEB SPEECH API) --------------------
+      function startSpeechRecognition(sessionId) {
+        const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+        if (!SpeechRec) {
+          els.speechEngineStatus.textContent = 'Voice sound check active (browser speech text unavailable)';
+          return;
+        }
+
+        try {
+          const rec = new SpeechRec();
+          rec.continuous = true;
+          rec.interimResults = true;
+          rec.lang = 'en-IN';
+
+          rec.onstart = () => {
+            if (state.sessionId !== sessionId) return;
+            els.speechEngineStatus.textContent = 'Listening for scam phrases';
+          };
+
+          rec.onresult = (event) => {
+            if (state.sessionId !== sessionId) return;
+            let finals = '';
+            let interims = '';
+            for (let i = 0; i < event.results.length; i++) {
+              const phrase = event.results[i][0].transcript;
+              if (event.results[i].isFinal) {
+                finals += phrase + ' ';
+              } else {
+                interims += phrase + ' ';
+              }
+            }
+            state.transcript = finals.trim();
+            state.interimTranscript = interims.trim();
+            renderLiveMetricsAndMeter();
+          };
+
+          rec.onerror = (event) => {
+            if (state.sessionId !== sessionId) return;
+            if (event.error === 'not-allowed' || event.error === 'service-not-allowed') {
+              els.speechEngineStatus.textContent = 'Speech text blocked; sound analyzer still running';
+            }
+          };
+
+          rec.onend = () => {
+            if (state.active && state.sessionId === sessionId && state.source === 'live-mic') {
+              try {
+                rec.start();
+              } catch {
+                // Ignore restart race
+              }
+            }
+          };
+
+          rec.start();
+          state.recognition = rec;
+        } catch {
+          els.speechEngineStatus.textContent = 'Sound analyzer running';
+        }
+      }
+
+      // -------------------- AUDIO CAPTURE PIPELINE --------------------
+      async function attachPcmAndAnalyser(audioCtx, sourceNode, connectToSpeakers) {
+        const analyser = audioCtx.createAnalyser();
+        analyser.fftSize = 2048;
+        analyser.smoothingTimeConstant = 0.65;
+        state.analyser = analyser;
+
+        sourceNode.connect(analyser);
+
+        if (connectToSpeakers) {
+          sourceNode.connect(audioCtx.destination);
+        }
+
+        // Attach zero-warning AudioWorklet PCM capture
+        if (audioCtx.audioWorklet && typeof Blob !== 'undefined') {
+          try {
+            const blob = new Blob([PCM_WORKLET_CODE], { type: 'application/javascript' });
+            const url = URL.createObjectURL(blob);
+            await audioCtx.audioWorklet.addModule(url);
+            URL.revokeObjectURL(url);
+
+            const worklet = new AudioWorkletNode(audioCtx, 'voiceguard-pcm-processor');
+            const silentSink = audioCtx.createGain();
+            silentSink.gain.value = 0;
+
+            worklet.port.onmessage = (e) => {
+              if (!state.active) return;
+              const chunk = e.data;
+              if (chunk && chunk.length) {
+                state.pcmChunks.push(chunk);
+                state.pendingRmsSamples.push(chunk);
+              }
+            };
+
+            sourceNode.connect(worklet);
+            worklet.connect(silentSink);
+            silentSink.connect(audioCtx.destination);
+            state.workletNode = worklet;
+            return;
+          } catch {
+            // Fall through cleanly to AnalyserNode-based sampling
+          }
+        }
+
+        // If AudioWorklet unavailable (or on MediaStream), attach silent sink so Analyser pulls
+        if (!connectToSpeakers) {
+          const silentSink = audioCtx.createGain();
+          silentSink.gain.value = 0;
+          analyser.connect(silentSink);
+          silentSink.connect(audioCtx.destination);
+        }
+      }
+
+      function start250msMonitorLoops(sessionId) {
+        const floatBuf = new Float32Array(2048);
+
+        state.analysisIntervalId = setInterval(() => {
+          if (!state.active || state.sessionId !== sessionId) return;
+          state.elapsedMs += 250;
+
+          let rms = 0;
+          if (state.pendingRmsSamples.length > 0) {
+            const merged = flattenPcmChunks(state.pendingRmsSamples);
+            state.pendingRmsSamples = [];
+            rms = computeBufferRms(merged);
+          } else if (state.analyser) {
+            state.analyser.getFloatTimeDomainData(floatBuf);
+            rms = computeBufferRms(floatBuf);
+          }
+
+          processAcousticFrame(rms);
+          renderLiveMetricsAndMeter();
+
+          // Update 5-second countdown
+          if (!state.deepCheckTriggered) {
+            const remainingSec = Math.max(0, Math.ceil((5000 - state.elapsedMs) / 1000));
+            if (remainingSec > 0) {
+              els.deepCheckStatusText.textContent = `Listening... 5s AI voice check in ${remainingSec}s`;
+            } else {
+              triggerDeepAnalysis(sessionId);
+            }
+          }
+        }, 250);
+
+        drawWaveformLoop(sessionId);
+      }
+
+      // -------------------- CLEAN RESET / STOP --------------------
+      function cleanupSession() {
+        state.active = false;
+        state.sessionId += 1;
+
+        if (state.analysisIntervalId) {
+          clearInterval(state.analysisIntervalId);
+          state.analysisIntervalId = null;
+        }
+        if (state.countdownIntervalId) {
+          clearInterval(state.countdownIntervalId);
+          state.countdownIntervalId = null;
+        }
+        for (const t of state.demoTimers) {
+          clearTimeout(t);
+        }
+        state.demoTimers = [];
+
+        for (const node of state.demoNodes) {
+          try {
+            if (typeof node.stop === 'function') node.stop();
+            node.disconnect();
+          } catch {
+            // Ignore already-stopped nodes
+          }
+        }
+        state.demoNodes = [];
+
+        if ('speechSynthesis' in window) {
+          try {
+            window.speechSynthesis.cancel();
+          } catch {
+            // Ignore synthesis errors
+          }
+        }
+
+        if (state.recognition) {
+          try {
+            state.recognition.onend = null;
+            state.recognition.stop();
+          } catch {
+            // Ignore
+          }
+          state.recognition = null;
+        }
+
+        if (state.mediaRecorder && state.mediaRecorder.state !== 'inactive') {
+          try {
+            state.mediaRecorder.stop();
+          } catch {
+            // Ignore
+          }
+        }
+        state.mediaRecorder = null;
+
+        if (state.micStream) {
+          state.micStream.getTracks().forEach((tr) => tr.stop());
+          state.micStream = null;
+        }
+
+        if (state.workletNode) {
+          try {
+            state.workletNode.disconnect();
+          } catch {
+            // Ignore
+          }
+          state.workletNode = null;
+        }
+
+        if (state.audioCtx) {
+          try {
+            state.audioCtx.close();
+          } catch {
+            // Ignore
+          }
+          state.audioCtx = null;
+        }
+        state.analyser = null;
+
+        if (state.objectUrl) {
+          URL.revokeObjectURL(state.objectUrl);
+          state.objectUrl = null;
+        }
+        els.uploadAudioPlayer.pause();
+        els.uploadAudioPlayer.removeAttribute('src');
+        els.uploadAudioPlayerWrap.classList.add('hidden');
+      }
+
+      function initMonitorScreen(sourceType, labelText) {
+        cleanupSession();
+        hideIdleNotice();
+
+        state.active = true;
+        state.source = sourceType;
+        state.trapIndex = pickRandomTrapIndex();
+        state.pcmChunks = [];
+        state.pendingRmsSamples = [];
+        state.recordedBlobs = [];
+        state.elapsedMs = 0;
+        state.deepCheckTriggered = false;
+        state.deepCheckComplete = false;
+        state.alertTriggered = false;
+        state.alertDismissedToMonitor = false;
+        state.transcript = '';
+        state.interimTranscript = '';
+        state.caughtHooks = [];
+        state.hookTactics = [];
+        state.localRisk = 'Safe';
+        state.finalResult = null;
+        resetFrameTracker();
+
+        els.layer1TrapText.textContent = TRAP_QUESTIONS[state.trapIndex];
+        els.sourceLabel.textContent = labelText;
+        els.safeResultCard.classList.add('hidden');
+        els.reopenAlertBtn.classList.add('hidden');
+        els.interventionModal.classList.add('hidden');
+        els.whyFlaggedContent.classList.add('hidden');
+        els.whyFlaggedToggle.setAttribute('aria-expanded', 'false');
+        els.whyFlaggedChevron.style.transform = 'rotate(0deg)';
+        els.livePulseDot.className = 'w-4 h-4 rounded-full bg-shield listening-pulse shrink-0';
+        els.engineBadge.textContent = 'Local Check Active';
+        els.engineBadge.className = 'px-3 py-1 rounded-full bg-slate-100 border border-slate-300 text-sm font-bold text-ink';
+        els.deepCheckStatusText.textContent = 'Listening... 5s AI voice check in 5s';
+
+        // Reset checklist checkboxes
+        const checkboxes = els.interventionModal.querySelectorAll('input[type="checkbox"]');
+        checkboxes.forEach((cb) => {
+          cb.checked = false;
+        });
+
+        els.idleView.classList.add('hidden');
+        els.monitorView.classList.remove('hidden');
+        renderLiveMetricsAndMeter();
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+
+        return state.sessionId;
+      }
+
+      function returnToIdleScreen() {
+        cleanupSession();
+        els.interventionModal.classList.add('hidden');
+        els.monitorView.classList.add('hidden');
+        els.idleView.classList.remove('hidden');
+        els.headerStatusChip.textContent = 'Ready';
+        els.headerStatusChip.className = 'px-3.5 py-1.5 rounded-full bg-slate-100 border border-slate-300 text-sm font-bold text-ink';
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+
+      // -------------------- FLOW 1: LIVE MICROPHONE --------------------
+      async function startLiveMicrophone() {
+        hideIdleNotice();
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+          showIdleNotice(
+            'Your browser does not allow live microphone listening here. Please use "Upload WhatsApp Voice Note" or try a 1-click Demo below.'
+          );
+          return;
+        }
+
+        let stream;
+        try {
+          stream = await navigator.mediaDevices.getUserMedia({
+            audio: {
+              echoCancellation: false,
+              noiseSuppression: false,
+              autoGainControl: false
+            }
+          });
+        } catch {
+          try {
+            stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+          } catch {
+            showIdleNotice(
+              'Microphone permission was blocked. Tap Allow Microphone in your browser, or upload a WhatsApp voice note instead.'
+            );
+            return;
+          }
+        }
+
+        const sessionId = initMonitorScreen('live-mic', 'Speaker Microphone');
+        state.micStream = stream;
+
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        const audioCtx = new AudioCtx();
+        if (audioCtx.state === 'suspended') await audioCtx.resume();
+        state.audioCtx = audioCtx;
+
+        const sourceNode = audioCtx.createMediaStreamSource(stream);
+        await attachPcmAndAnalyser(audioCtx, sourceNode, false);
+
+        // Also record MediaRecorder backup in case AudioWorklet is unavailable
+        if (typeof MediaRecorder !== 'undefined') {
+          try {
+            const mr = new MediaRecorder(stream);
+            state.recordedMime = mr.mimeType || 'audio/webm';
+            mr.ondataavailable = (ev) => {
+              if (ev.data && ev.data.size > 0) state.recordedBlobs.push(ev.data);
+            };
+            mr.start(1000);
+            state.mediaRecorder = mr;
+          } catch {
+            // Optional backup only
+          }
+        }
+
+        startSpeechRecognition(sessionId);
+        start250msMonitorLoops(sessionId);
+      }
+
+      // -------------------- FLOW 2: WHATSAPP VOICE NOTE UPLOAD --------------------
+      async function handleFileUpload(file) {
+        if (!file) return;
+        const sessionId = initMonitorScreen('whatsapp-upload', 'WhatsApp Voice Note');
+
+        els.uploadAudioPlayerWrap.classList.remove('hidden');
+        els.uploadFileName.textContent = file.name || 'WhatsApp Voice Note';
+        els.speechEngineStatus.textContent = 'Analyzing voice note waveform & sending to AI';
+        els.transcriptBox.textContent = 'Checking voice note audio directly with Gemini AI & local sound analyzer...';
+
+        state.objectUrl = URL.createObjectURL(file);
+        els.uploadAudioPlayer.src = state.objectUrl;
+
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        const audioCtx = new AudioCtx();
+        if (audioCtx.state === 'suspended') await audioCtx.resume();
+        state.audioCtx = audioCtx;
+
+        // Connect <audio> element to Analyser so user sees waveform if they hit Play
+        try {
+          const mediaElSource = audioCtx.createMediaElementSource(els.uploadAudioPlayer);
+          const analyser = audioCtx.createAnalyser();
+          analyser.fftSize = 2048;
+          mediaElSource.connect(analyser);
+          analyser.connect(audioCtx.destination);
+          state.analyser = analyser;
+          drawWaveformLoop(sessionId);
+        } catch {
+          // Non-fatal if browser blocks MediaElementAudioSourceNode
+        }
+
+        let audioBase64 = '';
+        let mimeType = file.type || '';
+        const ext = (file.name || '').split('.').pop().toLowerCase();
+        if (!mimeType) {
+          if (ext === 'mp3') mimeType = 'audio/mpeg';
+          else if (ext === 'wav') mimeType = 'audio/wav';
+          else if (ext === 'ogg') mimeType = 'audio/ogg';
+          else if (ext === 'm4a') mimeType = 'audio/mp4';
+          else mimeType = 'audio/mpeg';
+        }
+
+        try {
+          const arrayBuf = await file.arrayBuffer();
+          const decoded = await audioCtx.decodeAudioData(arrayBuf.slice(0));
+          analyzeDecodedAudioBuffer(decoded);
+          renderLiveMetricsAndMeter();
+
+          if (file.size <= 2.2 * 1024 * 1024) {
+            audioBase64 = arrayBufferToBase64(arrayBuf);
+          } else {
+            // Trim large WhatsApp file to first 20 seconds 16kHz WAV to fit serverless limits cleanly
+            const maxSamples = Math.min(decoded.length, Math.floor(decoded.sampleRate * 20));
+            const slice = decoded.getChannelData(0).slice(0, maxSamples);
+            const downsampled = downsampleTo16k(slice, decoded.sampleRate);
+            audioBase64 = encodeWavBase64(downsampled, 16000);
+            mimeType = 'audio/wav';
+          }
+        } catch {
+          // If browser cannot decode compressed codec locally, still send raw file to Gemini
+          if (file.size <= 3.0 * 1024 * 1024) {
+            audioBase64 = await blobToBase64(file);
+          }
+          state.metrics.durationSec = 5.0;
+          renderLiveMetricsAndMeter();
+        }
+
+        await triggerDeepAnalysis(sessionId, { audioBase64, mimeType });
+      }
+
+      // -------------------- FLOW 3: SYNTHESIZED JUDGE DEMOS --------------------
+      function scheduleSynthesizedVoiceDemo(audioCtx, masterGain, isScamDemo, sessionId) {
+        const now = audioCtx.currentTime;
+
+        function createFormantBurst(startOffset, duration, baseFreq, amp, flatEnvelope) {
+          const t0 = now + startOffset;
+          const t1 = t0 + duration;
+
+          const osc = audioCtx.createOscillator();
+          osc.type = 'sawtooth';
+          osc.frequency.setValueAtTime(baseFreq, t0);
+          if (!flatEnvelope) {
+            // Natural prosodic pitch inflection
+            osc.frequency.linearRampToValueAtTime(baseFreq * 1.14, t0 + duration * 0.35);
+            osc.frequency.linearRampToValueAtTime(baseFreq * 0.92, t1);
+          } else {
+            // Robotic flat pitch contour
+            osc.frequency.setValueAtTime(baseFreq, t1);
+          }
+
+          // Vocal tract bandpass filter simulating human speech formants
+          const formant = audioCtx.createBiquadFilter();
+          formant.type = 'bandpass';
+          formant.frequency.setValueAtTime(flatEnvelope ? 950 : 780, t0);
+          formant.Q.value = 3.2;
+
+          const burstGain = audioCtx.createGain();
+          burstGain.gain.setValueAtTime(0.0001, t0);
+
+          if (flatEnvelope) {
+            // Flat synthetic loudness across speech chunk, ending instantaneously at digital zero
+            burstGain.gain.linearRampToValueAtTime(amp, t0 + 0.03);
+            burstGain.gain.setValueAtTime(amp, t1 - 0.03);
+            burstGain.gain.linearRampToValueAtTime(0.00001, t1);
+          } else {
+            // Dynamic syllabic peaks and natural breaths across 250ms frames
+            const pattern = [1.85, 0.35, 1.45, 0.25, 2.05, 0.32];
+            const stepLen = duration / pattern.length;
+            for (let s = 0; s < pattern.length; s++) {
+              const segAmp = amp * pattern[s];
+              burstGain.gain.setTargetAtTime(segAmp, t0 + s * stepLen, 0.04);
+            }
+            burstGain.gain.setTargetAtTime(0.005, t1 - 0.05, 0.03);
+          }
+
+          osc.connect(formant);
+          formant.connect(burstGain);
+          burstGain.connect(masterGain);
+
+          osc.start(t0);
+          osc.stop(t1 + 0.02);
+          state.demoNodes.push(osc, formant, burstGain);
+        }
+
+        if (isScamDemo) {
+          // Cloned Son Accident Scam profile:
+          // Flat-energy speech chunks separated by 800ms-900ms DEAD DIGITAL ZERO gaps!
+          createFormantBurst(0.2, 1.35, 132, 0.24, true);
+          // 0.90s dead digital silence from 1.55s to 2.45s
+          createFormantBurst(2.45, 1.25, 132, 0.24, true);
+          // 0.80s dead digital silence from 3.70s to 4.50s
+          createFormantBurst(4.5, 1.5, 132, 0.24, true);
+        } else {
+          // Normal Family Call profile:
+          // Continuous warm subtle room/telephone ambiance (prevents false digital zero!)
+          const bufferSize = audioCtx.sampleRate * 7;
+          const noiseBuffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+          const output = noiseBuffer.getChannelData(0);
+          let lastOut = 0;
+          for (let i = 0; i < bufferSize; i++) {
+            const white = Math.random() * 2 - 1;
+            output[i] = (lastOut + 0.03 * white) / 1.03;
+            lastOut = output[i];
+            output[i] *= 0.028;
+          }
+          const ambientSource = audioCtx.createBufferSource();
+          ambientSource.buffer = noiseBuffer;
+          const ambientGain = audioCtx.createGain();
+          ambientGain.gain.value = 0.45; // Subtle healthy room floor ~0.004 RMS
+          ambientSource.connect(ambientGain);
+          ambientGain.connect(masterGain);
+          ambientSource.start(now);
+          ambientSource.stop(now + 6.8);
+          state.demoNodes.push(ambientSource, ambientGain);
+
+          // Expressive warm voice bursts with short <= 250ms natural pauses
+          createFormantBurst(0.25, 1.75, 168, 0.18, false);
+          createFormantBurst(2.2, 1.85, 160, 0.19, false);
+          createFormantBurst(4.25, 2.0, 172, 0.17, false);
+        }
+
+        // Synced realistic script + optional Web Speech voice output for live judges
+        const script = isScamDemo ? DEMO_SCAM_SCRIPT : DEMO_SAFE_SCRIPT;
+        for (const cue of script) {
+          const timer = setTimeout(() => {
+            if (!state.active || state.sessionId !== sessionId) return;
+            state.transcript = (state.transcript + ' ' + cue.text).trim();
+            renderLiveMetricsAndMeter();
+
+            if ('speechSynthesis' in window) {
+              try {
+                const utter = new SpeechSynthesisUtterance(cue.text);
+                utter.lang = 'en-IN';
+                utter.rate = isScamDemo ? 1.08 : 0.96;
+                utter.pitch = isScamDemo ? 0.92 : 1.05;
+                utter.volume = 0.85;
+                window.speechSynthesis.speak(utter);
+              } catch {
+                // Keep silent fallback if browser blocks synthesis
+              }
+            }
+          }, cue.atMs);
+          state.demoTimers.push(timer);
+        }
+      }
+
+      async function runJudgeDemo(isScamDemo) {
+        const label = isScamDemo ? 'Demo: Cloned Son Accident Scam' : 'Demo: Normal Family Call';
+        const sessionId = initMonitorScreen(isScamDemo ? 'demo-scam' : 'demo-safe', label);
+        els.speechEngineStatus.textContent = 'Playing sample call through live detector';
+
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        const audioCtx = new AudioCtx();
+        if (audioCtx.state === 'suspended') await audioCtx.resume();
+        state.audioCtx = audioCtx;
+
+        const masterGain = audioCtx.createGain();
+        masterGain.gain.value = 0.7;
+
+        // Route demo output into the exact same Analyser + PCM capture + speakers
+        // Lower speaker volume slightly when SpeechSynthesis speaks so words are super clear
+        const analyser = audioCtx.createAnalyser();
+        analyser.fftSize = 2048;
+        analyser.smoothingTimeConstant = 0.65;
+        state.analyser = analyser;
+        masterGain.connect(analyser);
+
+        const speakerGain = audioCtx.createGain();
+        speakerGain.gain.value = 0.14;
+        masterGain.connect(speakerGain);
+        speakerGain.connect(audioCtx.destination);
+        state.demoNodes.push(masterGain, speakerGain);
+
+        if (audioCtx.audioWorklet && typeof Blob !== 'undefined') {
+          try {
+            const blob = new Blob([PCM_WORKLET_CODE], { type: 'application/javascript' });
+            const url = URL.createObjectURL(blob);
+            await audioCtx.audioWorklet.addModule(url);
+            URL.revokeObjectURL(url);
+
+            const worklet = new AudioWorkletNode(audioCtx, 'voiceguard-pcm-processor');
+            const silentSink = audioCtx.createGain();
+            silentSink.gain.value = 0;
+
+            worklet.port.onmessage = (e) => {
+              if (!state.active) return;
+              const chunk = e.data;
+              if (chunk && chunk.length) {
+                state.pcmChunks.push(chunk);
+                state.pendingRmsSamples.push(chunk);
+              }
+            };
+
+            masterGain.connect(worklet);
+            worklet.connect(silentSink);
+            silentSink.connect(audioCtx.destination);
+            state.workletNode = worklet;
+          } catch {
+            // AnalyserNode fallback remains connected
+          }
+        }
+
+        scheduleSynthesizedVoiceDemo(audioCtx, masterGain, isScamDemo, sessionId);
+        start250msMonitorLoops(sessionId);
+      }
+
+      // -------------------- EVENT LISTENERS --------------------
+      els.startMicBtn.addEventListener('click', startLiveMicrophone);
+
+      els.uploadNoteBtn.addEventListener('click', () => {
+        els.audioUploadInput.value = '';
+        els.audioUploadInput.click();
+      });
+
+      els.audioUploadInput.addEventListener('change', (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (file) handleFileUpload(file);
+      });
+
+      els.demoScamBtn.addEventListener('click', () => runJudgeDemo(true));
+      els.demoSafeBtn.addEventListener('click', () => runJudgeDemo(false));
+
+      els.rotateTrapBtn.addEventListener('click', rotateTrapQuestion);
+      els.alertSwitchTrapBtn.addEventListener('click', rotateTrapQuestion);
+
+      els.stopMonitorBtn.addEventListener('click', returnToIdleScreen);
+      els.safeResetBtn.addEventListener('click', returnToIdleScreen);
+      els.alertResetBtn.addEventListener('click', returnToIdleScreen);
+
+      els.alertViewLiveBtn.addEventListener('click', () => {
+        state.alertDismissedToMonitor = true;
+        els.interventionModal.classList.add('hidden');
+        els.reopenAlertBtn.classList.remove('hidden');
+      });
+
+      els.reopenAlertBtn.addEventListener('click', () => {
+        state.alertDismissedToMonitor = false;
+        els.interventionModal.classList.remove('hidden');
+      });
+
+      els.whyFlaggedToggle.addEventListener('click', () => {
+        const expanded = els.whyFlaggedToggle.getAttribute('aria-expanded') === 'true';
+        const nextState = !expanded;
+        els.whyFlaggedToggle.setAttribute('aria-expanded', String(nextState));
+        if (nextState) {
+          els.whyFlaggedContent.classList.remove('hidden');
+          els.whyFlaggedChevron.style.transform = 'rotate(180deg)';
+        } else {
+          els.whyFlaggedContent.classList.add('hidden');
+          els.whyFlaggedChevron.style.transform = 'rotate(0deg)';
+        }
+      });
+    })();
+  </script>
+</body>
+</html>
