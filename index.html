@@ -252,9 +252,9 @@
                             </svg>
                         </span>
                         <span>
-                            <span class="font-display text-lg font-bold text-ink block leading-tight">Demo: Cloned Son
-                                Accident Scam</span>
-                            <span class="text-sm text-muted block mt-0.5">AI pauses + panic &amp; UPI hook</span>
+                            <span class="font-display text-lg font-bold text-ink block leading-tight">Demo: Fake
+                                Hospital / Son Scam</span>
+                            <span class="text-sm text-muted block mt-0.5">2-way call recording + AI check</span>
                         </span>
                     </button>
 
@@ -679,12 +679,6 @@
                 { label: 'urgent', regex: /\b(urgent|immediately|right\s+now|emergency)\b/gi, tactic: 'Artificial Panic / Urgency', weight: 15 }
             ];
 
-            const DEMO_SCAM_SCRIPT = [
-                { atMs: 250, text: 'Papa, please listen fast, I had a terrible road accident near the flyover...' },
-                { atMs: 2450, text: "I am at the private hospital, the police are here. Don't tell anyone at home, keep it secret!" },
-                { atMs: 4450, text: 'Stay on the line and send money right now via UPI, it is urgent!' }
-            ];
-
             const DEMO_SAFE_SCRIPT = [
                 { atMs: 350, text: 'Hi Ma, I just reached home from office safely. Traffic was a bit slow today.' },
                 { atMs: 2250, text: 'Did you and Papa have lunch on time? Remember to take your evening medicine.' },
@@ -794,6 +788,8 @@
                 countdownIntervalId: null,
                 demoTimers: [],
                 demoNodes: [],
+                demoAudio: null,
+                demoAudioPayload: null,
                 objectUrl: null,
                 elapsedMs: 0,
                 deepCheckTriggered: false,
@@ -1312,8 +1308,8 @@
                 const hookLabels = state.caughtHooks.length > 0 ? state.caughtHooks : result.detectedHookTactics || [];
 
                 els.drawerConfidence.textContent = `Confidence: ${result.confidence}%`;
-                if (result.engine === 'gemini-2.5-flash') {
-                    els.drawerEngineTag.textContent = 'Verified by Gemini 2.5 Flash';
+                if (result.engine && result.engine.startsWith('gemini-')) {
+                    els.drawerEngineTag.textContent = 'Verified by Gemini 3.5 Flash-Lite';
                     els.drawerEngineTag.className = 'px-3 py-1 rounded-lg bg-blue-100 text-shield font-bold text-sm';
                 } else {
                     els.drawerEngineTag.textContent = 'Local Shield Mode';
@@ -1376,8 +1372,8 @@
 
                 if (stillVerifyingWithGemini) {
                     els.alertEnginePill.textContent = 'Running 5s Gemini AI check...';
-                } else if (result.engine === 'gemini-2.5-flash') {
-                    els.alertEnginePill.textContent = 'Verified by Gemini 2.5 Flash';
+                } else if (result.engine && result.engine.startsWith('gemini-')) {
+                    els.alertEnginePill.textContent = 'Verified by Gemini 3.5 Flash-Lite';
                 } else if (result.fallbackReason && result.fallbackReason.includes('not configured')) {
                     els.alertEnginePill.textContent = 'Local Shield Mode (API Key Missing)';
                 } else {
@@ -1475,6 +1471,9 @@
                 if (explicitAudioPayload && explicitAudioPayload.audioBase64) {
                     audioBase64 = explicitAudioPayload.audioBase64;
                     mimeType = explicitAudioPayload.mimeType || 'audio/wav';
+                } else if (state.demoAudioPayload && state.demoAudioPayload.audioBase64) {
+                    audioBase64 = state.demoAudioPayload.audioBase64;
+                    mimeType = state.demoAudioPayload.mimeType || 'audio/mpeg';
                 } else if (state.pcmChunks.length > 0 && state.audioCtx) {
                     const merged = flattenPcmChunks(state.pcmChunks);
                     const downsampled = downsampleTo16k(merged, state.audioCtx.sampleRate);
@@ -1536,8 +1535,8 @@
                 state.finalResult = result;
                 state.localRisk = result.riskLevel;
 
-                if (result.engine === 'gemini-2.5-flash') {
-                    els.engineBadge.textContent = 'Verified by Gemini 2.5 Flash';
+                if (result.engine && result.engine.startsWith('gemini-')) {
+                    els.engineBadge.textContent = 'Verified by Gemini 3.5 Flash-Lite';
                     els.engineBadge.className = 'px-3 py-1 rounded-full bg-blue-100 border border-shield text-sm font-bold text-shield';
                     els.deepCheckStatusText.textContent = '5-second AI deep voice check complete';
                 } else {
@@ -1796,6 +1795,17 @@
                     state.audioCtx = null;
                 }
                 state.analyser = null;
+
+                if (state.demoAudio) {
+                    try {
+                        state.demoAudio.pause();
+                        state.demoAudio.removeAttribute('src');
+                    } catch {
+                        // Ignore
+                    }
+                    state.demoAudio = null;
+                }
+                state.demoAudioPayload = null;
 
                 if (state.objectUrl) {
                     URL.revokeObjectURL(state.objectUrl);
@@ -2088,7 +2098,7 @@
                 }
 
                 // Synced realistic script + optional Web Speech voice output for live judges
-                const script = isScamDemo ? DEMO_SCAM_SCRIPT : DEMO_SAFE_SCRIPT;
+                const script = DEMO_SAFE_SCRIPT;
                 for (const cue of script) {
                     const timer = setTimeout(() => {
                         if (!state.active || state.sessionId !== sessionId) return;
@@ -2109,6 +2119,57 @@
                         }
                     }, cue.atMs);
                     state.demoTimers.push(timer);
+                }
+            }
+
+            async function runScamAudioDemo() {
+                const sessionId = initMonitorScreen('demo-scam', 'Demo: Fake Hospital / Son Scam');
+                els.speechEngineStatus.textContent = 'Playing 2-way scam call recording';
+                els.transcriptBox.textContent = 'Playing recorded call audio — sending audio to Gemini AI at 5 seconds...';
+
+                try {
+                    const response = await fetch('./audio/scam-demo.mp3');
+                    if (!response.ok) {
+                        throw new Error(`HTTP ${response.status}`);
+                    }
+                    const audioBlob = await response.blob();
+                    if (!audioBlob || audioBlob.size === 0) {
+                        throw new Error('Empty audio file');
+                    }
+                    if (state.sessionId !== sessionId || !state.active) return;
+
+                    const audioBase64 = await blobToBase64(audioBlob);
+                    if (state.sessionId !== sessionId || !state.active) return;
+
+                    state.demoAudioPayload = {
+                        audioBase64,
+                        mimeType: 'audio/mpeg'
+                    };
+
+                    state.objectUrl = URL.createObjectURL(audioBlob);
+                    const demoAudio = new Audio(state.objectUrl);
+                    state.demoAudio = demoAudio;
+
+                    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                    const audioCtx = new AudioCtx();
+                    if (audioCtx.state === 'suspended') await audioCtx.resume();
+                    state.audioCtx = audioCtx;
+
+                    const mediaSource = audioCtx.createMediaElementSource(demoAudio);
+                    const analyser = audioCtx.createAnalyser();
+                    analyser.fftSize = 2048;
+                    analyser.smoothingTimeConstant = 0.65;
+                    state.analyser = analyser;
+
+                    mediaSource.connect(analyser);
+                    analyser.connect(audioCtx.destination);
+
+                    await demoAudio.play();
+                    start250msMonitorLoops(sessionId);
+                } catch {
+                    if (state.sessionId !== sessionId) return;
+                    returnToIdleScreen();
+                    showIdleNotice('Could not load ./audio/scam-demo.mp3. Ensure the MP3 file is present and non-empty.');
                 }
             }
 
@@ -2185,7 +2246,7 @@
                 if (file) handleFileUpload(file);
             });
 
-            els.demoScamBtn.addEventListener('click', () => runJudgeDemo(true));
+            els.demoScamBtn.addEventListener('click', runScamAudioDemo);
             els.demoSafeBtn.addEventListener('click', () => runJudgeDemo(false));
 
             els.rotateTrapBtn.addEventListener('click', rotateTrapQuestion);

@@ -181,18 +181,21 @@ function runLocalFallback(payload, fallbackReason) {
 
 function buildGeminiPrompt(payload) {
   const metrics = payload.metrics || {};
-  const transcript = String(payload.transcript || '').trim() || '(No speech transcript captured)';
+  const transcript = String(payload.transcript || '').trim() || '(No live transcript provided; listen directly to the attached audio)';
   const source = String(payload.source || 'live-mic');
 
   return [
-    'You are Fraud Shield: VoiceGuard, protecting elderly users in India from Stage 02 "The Hook" AI cloned-voice relative scams.',
-    'Analyze the attached audio recording (if provided) together with the browser acoustic telemetry and live speech transcript.',
+    'You are Fraud Shield: Kavach Voice, protecting elderly users in India from Stage 02 "The Hook" relative-impersonation and AI voice-cloning scams.',
+    'The attached audio recording may contain a two-way phone call between a Caller and a Recipient.',
+    'IMPORTANT SPEAKER SEPARATION RULE: Evaluate ONLY the Caller\'s behavior, voice, and manipulation tactics (such as fake relative emergencies, hospital or accident urgency, secrecy pressure, or immediate money/UPI demands). Do NOT penalize or score the Recipient\'s shock, confusion, or emotional reactions as scam indicators.',
+    'Analyze the attached audio recording (if provided) together with the browser acoustic telemetry and any live speech transcript.',
     '',
-    'Look specifically for TWO categories of scam evidence:',
+    'Look specifically for TWO categories of Caller scam evidence:',
     '1. Vocal cloning & synthetic artifacts: abnormally dead digital silence floor between words, abrupt AI chunk-generation pauses (>500ms gaps), flat monotonic loudness/prosody despite claimed emotional emergency, or synthetic vocoder sound.',
-    '2. Stage 02 "The Hook" psychological coercion: fake accident/hospital/police crisis, secrecy pressure ("don\'t tell anyone", "keep it secret"), isolation ("stay on the line"), or instant payment demands ("UPI", "send money right now", "urgent").',
+    '2. Stage 02 "The Hook" psychological coercion by the Caller: fake accident/hospital/police crisis, secrecy pressure ("don\'t tell anyone", "keep it secret"), isolation ("stay on the line"), or instant payment demands ("UPI", "send money right now", "urgent").',
     '',
     'Important rules:',
+    '- Flag "High Risk" if the Caller uses Stage 02 Hook manipulation tactics (fake relative emergency, hospital/accident urgency, secrecy, or immediate payment demand) OR exhibits strong AI voice-cloning artifacts.',
     '- If this sounds like a calm, normal family conversation without panic, secrecy, payment demands, or synthetic silence/pause anomalies, return riskLevel "Safe".',
     '- Write plainEnglishReason in 1-2 short, calm, non-technical sentences for a panicked 70-year-old parent in India.',
     '- Provide one specific recommendedTrapQuestion starting with "Ask them:" that an AI scammer cannot answer (e.g., family meal, home detail, nickname).',
@@ -294,7 +297,7 @@ module.exports = async (req, res) => {
 
   parts.push({ text: buildGeminiPrompt(payload) });
 
-  const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(
+  const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${encodeURIComponent(
     apiKey.trim()
   )}`;
 
