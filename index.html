@@ -133,7 +133,7 @@
                 </div>
                 <div>
                     <span
-                        class="font-display text-xl font-extrabold tracking-tight text-ink block leading-none">VoiceGuard</span>
+                        class="font-display text-xl font-extrabold tracking-tight text-ink block leading-none">Kavach Voice</span>
                     <span class="text-sm font-bold text-muted block mt-0.5">Fraud Shield Call Helper</span>
                 </div>
             </div>
@@ -153,7 +153,7 @@
                     Someone calling you for urgent money?
                 </h1>
                 <p class="text-lg sm:text-xl text-muted leading-snug">
-                    Put your phone call on speaker and tap the big blue button. VoiceGuard checks for cloned voices and
+                    Put your phone call on speaker and tap the big blue button. Kavach Voice checks for cloned voices and
                     scam panic words in seconds.
                 </p>
             </div>
@@ -183,6 +183,7 @@
             <!-- Secondary Action: WhatsApp Voice Note Upload -->
             <div>
                 <input id="audioUploadInput" type="file"
+                    aria-label="Upload WhatsApp Voice Note"
                     accept=".mp3,.wav,.ogg,.m4a,audio/mpeg,audio/wav,audio/ogg,audio/mp4,audio/x-m4a,audio/*"
                     class="sr-only" />
                 <button id="uploadNoteBtn" type="button"
@@ -439,7 +440,7 @@
             <!-- Top Calm Safety Strip -->
             <div id="interventionTopBar" class="w-full bg-danger text-white px-5 py-3.5">
                 <div class="max-w-xl mx-auto flex items-center justify-between gap-3 flex-wrap">
-                    <span class="font-display text-lg font-extrabold tracking-tight">VoiceGuard Active Protection</span>
+                    <span class="font-display text-lg font-extrabold tracking-tight">Kavach Voice Active Protection</span>
                     <span id="alertEnginePill" class="px-3 py-1 rounded-full bg-white/20 text-sm font-bold text-white">
                         Checking with Gemini AI...
                     </span>
@@ -539,7 +540,7 @@
 
                 <!-- d) One-Tap Alert Family on WhatsApp Button -->
                 <a id="whatsappAlertLink"
-                    href="https://wa.me/?text=URGENT%20CHECK-IN%3A%20Someone%20called%20me%20pretending%20to%20be%20family%20and%20asking%20for%20urgent%20money.%20VoiceGuard%20flagged%20it%20as%20a%20likely%20scam.%20Please%20call%20me%20back%20on%20your%20saved%20number%20now."
+                    href="https://wa.me/?text=URGENT%20CHECK-IN%3A%20Someone%20called%20me%20pretending%20to%20be%20family%20and%20asking%20for%20urgent%20money.%20Kavach%20Voice%20flagged%20it%20as%20a%20likely%20scam.%20Please%20call%20me%20back%20on%20your%20saved%20number%20now."
                     target="_blank" rel="noopener noreferrer"
                     class="tactile-whatsapp w-full min-h-[82px] rounded-2xl bg-safe hover:bg-[#0B663A] text-white px-6 py-4 flex items-center justify-center gap-3.5 text-center focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-emerald-300">
                     <svg class="w-8 h-8 shrink-0" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
@@ -1387,7 +1388,7 @@
                     state.caughtHooks.length > 0 ? ` Words heard: ${state.caughtHooks.slice(0, 4).join(', ')}.` : '';
                 const waMessage =
                     `URGENT FAMILY CHECK-IN: Someone just called me using what sounded like a relative's voice asking for urgent help/money.${caughtSummary} ` +
-                    `VoiceGuard flagged this as "${result.riskLevel}". Please call me right back on your regular saved number so I know you are safe.`;
+                    `Kavach Voice flagged this as "${result.riskLevel}". Please call me right back on your regular saved number so I know you are safe.`;
                 els.whatsappAlertLink.href = `https://wa.me/?text=${encodeURIComponent(waMessage)}`;
 
                 populateWhyFlaggedDrawer(result);
