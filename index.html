@@ -182,35 +182,51 @@
                     </span>
                 </button>
 
-                <!-- Secondary Action: WhatsApp Voice Note Upload -->
-                <div>
-                    <input id="audioUploadInput" type="file"
-                        aria-label="Upload WhatsApp Voice Note"
-                        accept=".mp3,.wav,.ogg,.m4a,audio/mpeg,audio/wav,audio/ogg,audio/mp4,audio/x-m4a,audio/*"
-                        class="sr-only" />
-                    <button id="uploadNoteBtn" type="button"
-                        class="tactile-secondary w-full min-h-[74px] rounded-2xl bg-white border-2 border-slate-300 hover:border-ink text-ink px-5 py-3.5 flex items-center justify-center gap-4 text-left focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-blue-300">
-                        <span
-                            class="w-12 h-12 rounded-xl bg-slate-100 border border-slate-300 flex items-center justify-center shrink-0"
-                            aria-hidden="true">
-                            <svg class="w-7 h-7 text-ink" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                                stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-                                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
-                                <polyline points="17 8 12 3 7 8" />
-                                <line x1="12" x2="12" y1="3" y2="15" />
-                            </svg>
-                        </span>
-                        <span>
-                            <span class="font-display text-xl font-bold block leading-tight">Upload WhatsApp Voice
-                                Note</span>
-                            <span class="text-base text-muted block mt-0.5">Select MP3, WAV, OGG, or M4A audio file</span>
-                        </span>
-                    </button>
-                </div>
-
                 <!-- Inline Notice Area (e.g. if microphone blocked) -->
                 <div id="idleNotice" class="hidden rounded-2xl bg-amber-50 border-2 border-amber-500 p-4 text-ink">
                     <p id="idleNoticeText" class="text-lg font-bold"></p>
+                </div>
+
+                <!-- Secondary Action: Separated WhatsApp Voice Note Upload -->
+                <div class="!mt-8 pt-6 border-t-2 border-slate-200">
+                    <div class="rounded-2xl bg-slate-100/70 border-2 border-dashed border-slate-300 p-4 sm:p-5 space-y-3">
+                        <div>
+                            <h2 class="font-display text-lg font-bold text-ink">
+                                Got a WhatsApp voice note instead?
+                            </h2>
+                            <p class="text-base text-muted">
+                                Check an audio message when you are not on a live phone call.
+                            </p>
+                        </div>
+
+                        <input id="audioUploadInput" type="file"
+                            aria-label="Upload WhatsApp Voice Note"
+                            accept=".mp3,.wav,.ogg,.m4a,audio/mpeg,audio/wav,audio/ogg,audio/mp4,audio/x-m4a,audio/*"
+                            class="sr-only" />
+                        <button id="uploadNoteBtn" type="button"
+                            class="w-full min-h-[62px] rounded-xl bg-white border border-slate-300 hover:border-shield text-ink px-4 py-3 flex items-center justify-between gap-3 text-left transition-colors focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-blue-300">
+                            <span class="flex items-center gap-3.5 min-w-0">
+                                <span
+                                    class="w-10 h-10 rounded-lg bg-slate-100 border border-slate-300 flex items-center justify-center shrink-0"
+                                    aria-hidden="true">
+                                    <svg class="w-5 h-5 text-ink" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                        stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                                        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                                        <polyline points="17 8 12 3 7 8" />
+                                        <line x1="12" x2="12" y1="3" y2="15" />
+                                    </svg>
+                                </span>
+                                <span class="min-w-0">
+                                    <span class="font-display text-lg font-bold block leading-tight">Upload WhatsApp Voice
+                                        Note</span>
+                                    <span class="text-sm text-muted block mt-0.5">MP3, WAV, OGG, or M4A audio</span>
+                                </span>
+                            </span>
+                            <span class="px-3 py-1.5 rounded-lg bg-slate-100 border border-slate-300 text-sm font-bold text-ink shrink-0">
+                                Choose file
+                            </span>
+                        </button>
+                    </div>
                 </div>
             </div>
 
