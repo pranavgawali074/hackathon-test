@@ -122,7 +122,7 @@
 
     <!-- Zero-Menu Identity Header (No navbar, no login, no links) -->
     <header class="w-full bg-white border-b-2 border-slate-200">
-        <div class="max-w-xl mx-auto px-5 py-3.5 flex items-center justify-between gap-3">
+        <div class="max-w-xl lg:max-w-5xl mx-auto px-5 lg:px-8 py-3.5 flex items-center justify-between gap-3">
             <div class="flex items-center gap-3">
                 <div class="w-11 h-11 rounded-2xl bg-shield flex items-center justify-center shrink-0"
                     aria-hidden="true">
@@ -144,75 +144,78 @@
         </div>
     </header>
 
-    <main class="max-w-xl mx-auto px-5 py-5 pb-12">
+    <main class="max-w-xl lg:max-w-5xl mx-auto px-5 lg:px-8 py-5 lg:py-10 pb-12">
 
         <!-- ==================== VIEW 1: ZERO-MENU PANIC HOME ==================== -->
-        <section id="idleView" class="space-y-4">
-            <div class="space-y-2">
-                <h1 class="font-display text-3xl sm:text-4xl font-extrabold text-ink leading-tight">
-                    Someone calling you for urgent money?
-                </h1>
-                <p class="text-lg sm:text-xl text-muted leading-snug">
-                    Put your phone call on speaker and tap the big blue button. Kavach Voice checks for cloned voices and
-                    scam panic words in seconds.
-                </p>
-            </div>
+        <section id="idleView">
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-start">
+            <div class="lg:col-span-7 space-y-4">
+                <div class="space-y-2">
+                    <h1 class="font-display text-3xl sm:text-4xl font-extrabold text-ink leading-tight">
+                        Someone calling you for urgent money?
+                    </h1>
+                    <p class="text-lg sm:text-xl text-muted leading-snug">
+                        Put your phone call on speaker and tap the big blue button. Kavach Voice checks for cloned voices and
+                        scam panic words in seconds.
+                    </p>
+                </div>
 
-            <!-- Giant Primary Tap Target -->
-            <button id="startMicBtn" type="button"
-                class="tactile-primary w-full min-h-[124px] rounded-3xl bg-shield hover:bg-[#094BB8] text-white px-6 py-5 flex flex-col items-center justify-center text-center gap-2.5 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-blue-300">
-                <span
-                    class="w-14 h-14 rounded-full bg-white/15 border-2 border-white/40 flex items-center justify-center"
-                    aria-hidden="true">
-                    <svg class="w-8 h-8 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                        stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-                        <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z" />
-                        <path d="M19 10v2a7 7 0 0 1-14 0v-2" />
-                        <line x1="12" x2="12" y1="19" y2="22" />
-                        <line x1="8" x2="16" y1="22" y2="22" />
-                    </svg>
-                </span>
-                <span class="font-display text-2xl sm:text-3xl font-extrabold tracking-tight leading-tight">
-                    TAP &amp; PUT CALL ON SPEAKER
-                </span>
-                <span class="text-base font-bold text-blue-100">
-                    Starts checking the caller's voice right away
-                </span>
-            </button>
-
-            <!-- Secondary Action: WhatsApp Voice Note Upload -->
-            <div>
-                <input id="audioUploadInput" type="file"
-                    aria-label="Upload WhatsApp Voice Note"
-                    accept=".mp3,.wav,.ogg,.m4a,audio/mpeg,audio/wav,audio/ogg,audio/mp4,audio/x-m4a,audio/*"
-                    class="sr-only" />
-                <button id="uploadNoteBtn" type="button"
-                    class="tactile-secondary w-full min-h-[74px] rounded-2xl bg-white border-2 border-slate-300 hover:border-ink text-ink px-5 py-3.5 flex items-center justify-center gap-4 text-left focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-blue-300">
+                <!-- Giant Primary Tap Target -->
+                <button id="startMicBtn" type="button"
+                    class="tactile-primary w-full min-h-[124px] rounded-3xl bg-shield hover:bg-[#094BB8] text-white px-6 py-5 flex flex-col items-center justify-center text-center gap-2.5 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-blue-300">
                     <span
-                        class="w-12 h-12 rounded-xl bg-slate-100 border border-slate-300 flex items-center justify-center shrink-0"
+                        class="w-14 h-14 rounded-full bg-white/15 border-2 border-white/40 flex items-center justify-center"
                         aria-hidden="true">
-                        <svg class="w-7 h-7 text-ink" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                        <svg class="w-8 h-8 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor"
                             stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-                            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
-                            <polyline points="17 8 12 3 7 8" />
-                            <line x1="12" x2="12" y1="3" y2="15" />
+                            <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z" />
+                            <path d="M19 10v2a7 7 0 0 1-14 0v-2" />
+                            <line x1="12" x2="12" y1="19" y2="22" />
+                            <line x1="8" x2="16" y1="22" y2="22" />
                         </svg>
                     </span>
-                    <span>
-                        <span class="font-display text-xl font-bold block leading-tight">Upload WhatsApp Voice
-                            Note</span>
-                        <span class="text-base text-muted block mt-0.5">Select MP3, WAV, OGG, or M4A audio file</span>
+                    <span class="font-display text-2xl sm:text-3xl font-extrabold tracking-tight leading-tight">
+                        TAP &amp; PUT CALL ON SPEAKER
+                    </span>
+                    <span class="text-base font-bold text-blue-100">
+                        Starts checking the caller's voice right away
                     </span>
                 </button>
+
+                <!-- Secondary Action: WhatsApp Voice Note Upload -->
+                <div>
+                    <input id="audioUploadInput" type="file"
+                        aria-label="Upload WhatsApp Voice Note"
+                        accept=".mp3,.wav,.ogg,.m4a,audio/mpeg,audio/wav,audio/ogg,audio/mp4,audio/x-m4a,audio/*"
+                        class="sr-only" />
+                    <button id="uploadNoteBtn" type="button"
+                        class="tactile-secondary w-full min-h-[74px] rounded-2xl bg-white border-2 border-slate-300 hover:border-ink text-ink px-5 py-3.5 flex items-center justify-center gap-4 text-left focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-blue-300">
+                        <span
+                            class="w-12 h-12 rounded-xl bg-slate-100 border border-slate-300 flex items-center justify-center shrink-0"
+                            aria-hidden="true">
+                            <svg class="w-7 h-7 text-ink" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                                <polyline points="17 8 12 3 7 8" />
+                                <line x1="12" x2="12" y1="3" y2="15" />
+                            </svg>
+                        </span>
+                        <span>
+                            <span class="font-display text-xl font-bold block leading-tight">Upload WhatsApp Voice
+                                Note</span>
+                            <span class="text-base text-muted block mt-0.5">Select MP3, WAV, OGG, or M4A audio file</span>
+                        </span>
+                    </button>
+                </div>
+
+                <!-- Inline Notice Area (e.g. if microphone blocked) -->
+                <div id="idleNotice" class="hidden rounded-2xl bg-amber-50 border-2 border-amber-500 p-4 text-ink">
+                    <p id="idleNoticeText" class="text-lg font-bold"></p>
+                </div>
             </div>
 
-            <!-- Inline Notice Area (e.g. if microphone blocked) -->
-            <div id="idleNotice" class="hidden rounded-2xl bg-amber-50 border-2 border-amber-500 p-4 text-ink">
-                <p id="idleNoticeText" class="text-lg font-bold"></p>
-            </div>
-
-            <!-- Judge Demo Bar -->
-            <div class="pt-4 border-t-2 border-slate-200 space-y-3">
+            <!-- Judge Demo Bar (Right Sidebar on Desktop) -->
+            <aside class="lg:col-span-5 bg-slate-100/90 border border-slate-200/80 rounded-2xl p-5 lg:p-6 space-y-3">
                 <div>
                     <h2 class="font-display text-lg font-bold text-ink">
                         Test with 1-click sample calls (no second phone needed)
@@ -222,7 +225,7 @@
                     </p>
                 </div>
 
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 gap-3">
                     <button id="demoScamBtn" type="button"
                         class="tactile-secondary min-h-[76px] rounded-2xl bg-white border-2 border-red-300 hover:border-danger px-4 py-3.5 flex items-center gap-3.5 text-left focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-red-200">
                         <span
@@ -255,11 +258,12 @@
                         </span>
                     </button>
                 </div>
+            </aside>
             </div>
         </section>
 
         <!-- ==================== VIEW 2: ACTIVE 3-SPEED MONITOR ==================== -->
-        <section id="monitorView" class="hidden space-y-5" aria-live="polite">
+        <section id="monitorView" class="hidden max-w-xl mx-auto space-y-5" aria-live="polite">
 
             <!-- SPEED LAYER 1 (0 SECONDS): INSTANT PSYCHOLOGICAL BRAKE -->
             <div class="rounded-3xl bg-amber-50 border-2 border-amber-500 p-5 space-y-4">
