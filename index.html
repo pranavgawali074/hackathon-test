@@ -516,46 +516,47 @@
                     <p id="alertTrapQuestionText" class="font-display text-2xl font-extrabold text-ink leading-snug">
                         Ask them: What did we eat last Sunday?
                     </p>
-                    <p class="text-base text-ink/85">
-                        A voice cloner cannot answer personal family memories. If they avoid answering or rush you
-                        again, hang up.
+                    <p id="alertTrapQuestionHelper" class="text-base text-ink/85">
+                        A scammer cannot verify real details on the spot. If they dodge the question or keep rushing
+                        you, hang up.
                     </p>
                 </div>
 
                 <!-- c) 3-Step Physical Checklist -->
                 <div class="rounded-3xl bg-white border-2 border-slate-300 p-5 space-y-3.5">
                     <h3 class="font-display text-2xl font-extrabold text-ink">Follow these 3 calm steps:</h3>
+                    <div id="calmStepsList" class="space-y-3.5">
+                        <label
+                            class="flex items-start gap-4 p-3.5 rounded-2xl bg-slate-50 border-2 border-slate-200 cursor-pointer">
+                            <input type="checkbox" class="mt-1 w-7 h-7 accent-safe rounded shrink-0" />
+                            <span>
+                                <span class="font-display text-xl font-bold text-ink block">1. Do NOT transfer money.</span>
+                                <span class="text-base text-muted block">Do not open UPI, GPay, PhonePe, Paytm, or share any
+                                    OTP.</span>
+                            </span>
+                        </label>
 
-                    <label
-                        class="flex items-start gap-4 p-3.5 rounded-2xl bg-slate-50 border-2 border-slate-200 cursor-pointer">
-                        <input type="checkbox" class="mt-1 w-7 h-7 accent-safe rounded shrink-0" />
-                        <span>
-                            <span class="font-display text-xl font-bold text-ink block">1. Do NOT transfer money.</span>
-                            <span class="text-base text-muted block">Do not open UPI, GPay, PhonePe, Paytm, or share any
-                                OTP.</span>
-                        </span>
-                    </label>
+                        <label
+                            class="flex items-start gap-4 p-3.5 rounded-2xl bg-slate-50 border-2 border-slate-200 cursor-pointer">
+                            <input type="checkbox" class="mt-1 w-7 h-7 accent-safe rounded shrink-0" />
+                            <span>
+                                <span class="font-display text-xl font-bold text-ink block">2. Hang up now.</span>
+                                <span class="text-base text-muted block">Ignore threats to "stay on the line" or "keep it
+                                    secret."</span>
+                            </span>
+                        </label>
 
-                    <label
-                        class="flex items-start gap-4 p-3.5 rounded-2xl bg-slate-50 border-2 border-slate-200 cursor-pointer">
-                        <input type="checkbox" class="mt-1 w-7 h-7 accent-safe rounded shrink-0" />
-                        <span>
-                            <span class="font-display text-xl font-bold text-ink block">2. Hang up now.</span>
-                            <span class="text-base text-muted block">Ignore threats to "stay on the line" or "keep it
-                                secret."</span>
-                        </span>
-                    </label>
-
-                    <label
-                        class="flex items-start gap-4 p-3.5 rounded-2xl bg-slate-50 border-2 border-slate-200 cursor-pointer">
-                        <input type="checkbox" class="mt-1 w-7 h-7 accent-safe rounded shrink-0" />
-                        <span>
-                            <span class="font-display text-xl font-bold text-ink block">3. Call your relative back on
-                                their saved number.</span>
-                            <span class="text-base text-muted block">Dial the number saved in your phone contacts, not
-                                the caller's number.</span>
-                        </span>
-                    </label>
+                        <label
+                            class="flex items-start gap-4 p-3.5 rounded-2xl bg-slate-50 border-2 border-slate-200 cursor-pointer">
+                            <input type="checkbox" class="mt-1 w-7 h-7 accent-safe rounded shrink-0" />
+                            <span>
+                                <span class="font-display text-xl font-bold text-ink block">3. Call your relative back on
+                                    their saved number.</span>
+                                <span class="text-base text-muted block">Dial the number saved in your phone contacts, not
+                                    the caller's number.</span>
+                            </span>
+                        </label>
+                    </div>
                 </div>
 
                 <!-- d) One-Tap Alert Family on WhatsApp Button -->
@@ -570,23 +571,24 @@
                     <span class="font-display text-2xl font-extrabold">Alert Family on WhatsApp</span>
                 </a>
 
-                <!-- e) Collapsible "Why AI Flagged This" Drawer -->
+                <!-- e) Collapsible "Why AI Flagged This" Drawer (Expanded by default) -->
                 <div class="rounded-3xl bg-white border-2 border-slate-300 overflow-hidden">
-                    <button id="whyFlaggedToggle" type="button" aria-expanded="false" aria-controls="whyFlaggedContent"
+                    <button id="whyFlaggedToggle" type="button" aria-expanded="true" aria-controls="whyFlaggedContent"
                         class="w-full min-h-[68px] px-5 py-4 flex items-center justify-between gap-3 text-left bg-white hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-blue-300">
                         <span>
                             <span class="font-display text-xl font-bold text-ink block">Why AI Flagged This</span>
-                            <span id="whyFlaggedSummary" class="text-base text-muted block">Tap to see exact voice
-                                pauses &amp; scam phrases caught</span>
+                            <span id="whyFlaggedSummary" class="text-base text-muted block">Exact voice pauses &amp;
+                                scam tactics detected</span>
                         </span>
                         <svg id="whyFlaggedChevron" class="w-7 h-7 text-ink shrink-0 transition-transform"
+                            style="transform: rotate(180deg);"
                             viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
                             stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                             <polyline points="6 9 12 15 18 9" />
                         </svg>
                     </button>
 
-                    <div id="whyFlaggedContent" class="hidden border-t-2 border-slate-200 p-5 space-y-4 bg-slate-50">
+                    <div id="whyFlaggedContent" class="border-t-2 border-slate-200 p-5 space-y-4 bg-slate-50">
                         <div class="flex items-center justify-between gap-2 flex-wrap">
                             <span id="drawerEngineTag"
                                 class="px-3 py-1 rounded-lg bg-blue-100 text-shield font-bold text-sm">
@@ -666,6 +668,72 @@
                 'Ask them: What is the name of our family pet or neighbor\'s dog?',
                 'Ask them: Which school did you attend in 5th standard?'
             ];
+
+            const ROLE_PROFILES = {
+                hospital: {
+                    trapQuestions: [
+                        'Ask them: What is my relative\'s full legal name and date of birth on your admission record?',
+                        'Ask them: Which exact hospital name, branch, and treating doctor is handling the case so I can call reception directly?',
+                        'Ask them: What is the hospital\'s official listed landline and patient admission ID?'
+                    ],
+                    calmSteps: [
+                        {
+                            title: '1. Do NOT send any deposit or payment.',
+                            detail: 'Never transfer money via UPI, card, or bank transfer before verifying independently.'
+                        },
+                        {
+                            title: '2. Hang up and call your relative directly.',
+                            detail: 'Dial your son, daughter, or family member on their saved phone number right now.'
+                        },
+                        {
+                            title: '3. Call the hospital\'s official listed number.',
+                            detail: 'Look up the hospital\'s public reception number yourself—never call a number given by the caller.'
+                        }
+                    ]
+                },
+                authority: {
+                    trapQuestions: [
+                        'Ask them: What is your full name, official badge or employee ID, and exact station or branch address?',
+                        'Ask them: What is the official case, FIR, or bank reference number so I can verify on the public helpline?',
+                        'Ask them: Which supervisor or local branch manager can confirm this when I call the official helpline?'
+                    ],
+                    calmSteps: [
+                        {
+                            title: '1. Do NOT transfer money or share OTPs.',
+                            detail: 'Real police, customs, and banks never demand immediate payment or secrecy over a phone call.'
+                        },
+                        {
+                            title: '2. Hang up immediately.',
+                            detail: 'Ignore threats to stay on the line, keep it secret, or face immediate arrest or account freeze.'
+                        },
+                        {
+                            title: '3. Verify via official published numbers.',
+                            detail: 'Call your bank\'s official helpline or local police station directly—never call back the caller\'s number.'
+                        }
+                    ]
+                },
+                family: {
+                    trapQuestions: [
+                        'Ask them: What did we eat together last Sunday?',
+                        'Ask them: What is our family nickname for your cousin?',
+                        'Ask them: Where do we keep the spare keys at home?'
+                    ],
+                    calmSteps: [
+                        {
+                            title: '1. Do NOT transfer money.',
+                            detail: 'Do not open UPI, GPay, PhonePe, Paytm, or share any OTP.'
+                        },
+                        {
+                            title: '2. Hang up now.',
+                            detail: 'Ignore threats to "stay on the line" or "keep it secret."'
+                        },
+                        {
+                            title: '3. Call your relative back on their saved number.',
+                            detail: 'Dial the number saved in your phone contacts, not the caller\'s number.'
+                        }
+                    ]
+                }
+            };
 
             const HOOK_PATTERNS = [
                 { label: 'accident', regex: /\baccident\b/gi, tactic: 'Fake Accident Crisis', weight: 22 },
@@ -750,6 +818,7 @@
                 alertPlainReason: document.getElementById('alertPlainReason'),
                 alertSwitchTrapBtn: document.getElementById('alertSwitchTrapBtn'),
                 alertTrapQuestionText: document.getElementById('alertTrapQuestionText'),
+                calmStepsList: document.getElementById('calmStepsList'),
                 whatsappAlertLink: document.getElementById('whatsappAlertLink'),
                 whyFlaggedToggle: document.getElementById('whyFlaggedToggle'),
                 whyFlaggedChevron: document.getElementById('whyFlaggedChevron'),
@@ -774,6 +843,7 @@
                 sessionId: 0,
                 source: 'live-mic',
                 trapIndex: 0,
+                activeTrapQuestions: [...TRAP_QUESTIONS],
                 audioCtx: null,
                 analyser: null,
                 micStream: null,
@@ -835,10 +905,31 @@
             }
 
             function rotateTrapQuestion() {
-                state.trapIndex = (state.trapIndex + 1) % TRAP_QUESTIONS.length;
-                const q = TRAP_QUESTIONS[state.trapIndex];
+                const pool =
+                    state.activeTrapQuestions && state.activeTrapQuestions.length > 0
+                        ? state.activeTrapQuestions
+                        : TRAP_QUESTIONS;
+                state.trapIndex = (state.trapIndex + 1) % pool.length;
+                const q = pool[state.trapIndex];
                 els.layer1TrapText.textContent = q;
                 els.alertTrapQuestionText.textContent = q;
+            }
+
+            function renderCalmSteps(steps) {
+                if (!els.calmStepsList) return;
+                const list = Array.isArray(steps) && steps.length > 0 ? steps : ROLE_PROFILES.family.calmSteps;
+                els.calmStepsList.innerHTML = list
+                    .map(
+                        (step) => `
+                        <label class="flex items-start gap-4 p-3.5 rounded-2xl bg-slate-50 border-2 border-slate-200 cursor-pointer">
+                            <input type="checkbox" class="mt-1 w-7 h-7 accent-safe rounded shrink-0" />
+                            <span>
+                                <span class="font-display text-xl font-bold text-ink block">${escapeHtml(step.title)}</span>
+                                <span class="text-base text-muted block">${escapeHtml(step.detail)}</span>
+                            </span>
+                        </label>`
+                    )
+                    .join('');
             }
 
             function showIdleNotice(message) {
@@ -1161,22 +1252,46 @@
                     confidence = Math.min(94, Math.max(78, 92 - totalScore));
                 }
 
+                const combinedText = (state.transcript + ' ' + state.interimTranscript).trim();
+                const lowerText = combinedText.toLowerCase();
+                let role = 'family';
+                if (/\b(hospital|doctor|nurse|clinic|icu|surgery|operation|admission|ward|insurance)\b/i.test(lowerText)) {
+                    role = 'hospital';
+                } else if (/\b(police|cbi|customs|arrest|warrant|courier|parcel|bank|rbi|kyc|account|station|cyber\s*crime)\b/i.test(lowerText)) {
+                    role = 'authority';
+                }
+                const roleProfile = ROLE_PROFILES[role];
+
                 let plainEnglishReason =
                     'Voice rhythm and background sound look natural, with no urgent money or secrecy phrases heard.';
                 if (riskLevel === 'High Risk') {
-                    if (evalRes.hookScan.caughtLabels.length > 0 && evalRes.acousticFlags.length > 0) {
+                    if (role === 'hospital') {
+                        plainEnglishReason =
+                            'The caller is claiming a hospital or medical emergency involving a relative and pressuring for urgent payment or secrecy. Verify directly with your relative and the hospital\'s official desk before sending money.';
+                    } else if (role === 'authority') {
+                        plainEnglishReason =
+                            'The caller is using police, bank, or official authority threats to demand urgent money or secrecy. Real agencies never ask for instant transfers over a phone call.';
+                    } else if (evalRes.hookScan.caughtLabels.length > 0 && evalRes.acousticFlags.length > 0) {
                         plainEnglishReason =
                             'This call combines classic scam panic words (urgent money, emergency, or secrecy) with robotic pauses and dead-flat silence seen in AI voice clones.';
                     } else if (evalRes.hookScan.caughtLabels.length > 0) {
                         plainEnglishReason =
-                            'The caller is pushing panic, secrecy, or immediate UPI payment. A real relative in trouble will let you hang up and call back.';
+                            'The caller is pushing panic, secrecy, or immediate payment. Verify independently before sending any money.';
                     } else {
                         plainEnglishReason =
-                            'The voice audio contains unnatural digital silence gaps and flat robotic tone typical of an AI cloned voice.';
+                            'The voice audio contains unnatural digital silence gaps and flat robotic tone typical of an AI-generated or cloned voice.';
                     }
                 } else if (riskLevel === 'Caution') {
-                    plainEnglishReason =
-                        'Some warning signs were detected in the voice pauses or words. Ask a personal family question before doing anything.';
+                    if (role === 'hospital') {
+                        plainEnglishReason =
+                            'The caller mentioned a hospital or medical emergency with suspicious urgency. Call your relative and the hospital\'s official listed desk before paying anything.';
+                    } else if (role === 'authority') {
+                        plainEnglishReason =
+                            'The caller mentioned police, bank, or official claims with suspicious pressure signs. Hang up and verify through the official published helpline.';
+                    } else {
+                        plainEnglishReason =
+                            'Some warning signs were detected in the voice pauses or words. Verify the caller\'s identity before doing anything.';
+                    }
                 }
 
                 return {
@@ -1188,7 +1303,9 @@
                         return `${tactic} ("${lbl}")`;
                     }),
                     acousticFlags: evalRes.acousticFlags,
-                    recommendedTrapQuestion: TRAP_QUESTIONS[state.trapIndex],
+                    recommendedTrapQuestion: roleProfile.trapQuestions[0],
+                    trapQuestions: roleProfile.trapQuestions,
+                    calmSteps: roleProfile.calmSteps,
                     engine: 'local-fallback',
                     fallbackReason
                 };
@@ -1393,18 +1510,44 @@
 
                 els.alertPlainReason.textContent = result.plainEnglishReason;
 
-                const trapQ =
-                    result.recommendedTrapQuestion && result.recommendedTrapQuestion.trim()
-                        ? result.recommendedTrapQuestion.trim()
-                        : TRAP_QUESTIONS[state.trapIndex];
-                els.alertTrapQuestionText.textContent = trapQ;
+                const resultTrapList = [];
+                if (typeof result.recommendedTrapQuestion === 'string' && result.recommendedTrapQuestion.trim()) {
+                    resultTrapList.push(result.recommendedTrapQuestion.trim());
+                }
+                if (Array.isArray(result.trapQuestions)) {
+                    for (const item of result.trapQuestions) {
+                        const trimmed = String(item || '').trim();
+                        if (trimmed && !resultTrapList.includes(trimmed)) {
+                            resultTrapList.push(trimmed);
+                        }
+                    }
+                }
+
+                if (!stillVerifyingWithGemini && resultTrapList.length > 0) {
+                    state.activeTrapQuestions = resultTrapList;
+                    state.trapIndex = 0;
+                    els.alertTrapQuestionText.textContent = resultTrapList[0];
+                    els.layer1TrapText.textContent = resultTrapList[0];
+                } else if (resultTrapList.length > 0) {
+                    state.activeTrapQuestions = resultTrapList;
+                    state.trapIndex = 0;
+                    els.alertTrapQuestionText.textContent = resultTrapList[0];
+                } else {
+                    const currentPool =
+                        state.activeTrapQuestions && state.activeTrapQuestions.length > 0
+                            ? state.activeTrapQuestions
+                            : TRAP_QUESTIONS;
+                    els.alertTrapQuestionText.textContent = currentPool[state.trapIndex % currentPool.length];
+                }
+
+                renderCalmSteps(result.calmSteps);
 
                 // Build prefilled WhatsApp Urgent Check-In message
                 const caughtSummary =
                     state.caughtHooks.length > 0 ? ` Words heard: ${state.caughtHooks.slice(0, 4).join(', ')}.` : '';
                 const waMessage =
-                    `URGENT FAMILY CHECK-IN: Someone just called me using what sounded like a relative's voice asking for urgent help/money.${caughtSummary} ` +
-                    `Kavach Voice flagged this as "${result.riskLevel}". Please call me right back on your regular saved number so I know you are safe.`;
+                    `URGENT CHECK-IN: I just received a suspicious urgent call asking for money.${caughtSummary} ` +
+                    `Kavach Voice flagged this as "${result.riskLevel}" (${result.plainEnglishReason}). Please call me right back on your regular saved number so we can verify.`;
                 els.whatsappAlertLink.href = `https://wa.me/?text=${encodeURIComponent(waMessage)}`;
 
                 populateWhyFlaggedDrawer(result);
@@ -1822,6 +1965,7 @@
 
                 state.active = true;
                 state.source = sourceType;
+                state.activeTrapQuestions = [...TRAP_QUESTIONS];
                 state.trapIndex = pickRandomTrapIndex();
                 state.pcmChunks = [];
                 state.pendingRmsSamples = [];
@@ -1839,14 +1983,14 @@
                 state.finalResult = null;
                 resetFrameTracker();
 
-                els.layer1TrapText.textContent = TRAP_QUESTIONS[state.trapIndex];
+                els.layer1TrapText.textContent = state.activeTrapQuestions[state.trapIndex];
                 els.sourceLabel.textContent = labelText;
                 els.safeResultCard.classList.add('hidden');
                 els.reopenAlertBtn.classList.add('hidden');
                 els.interventionModal.classList.add('hidden');
-                els.whyFlaggedContent.classList.add('hidden');
-                els.whyFlaggedToggle.setAttribute('aria-expanded', 'false');
-                els.whyFlaggedChevron.style.transform = 'rotate(0deg)';
+                els.whyFlaggedContent.classList.remove('hidden');
+                els.whyFlaggedToggle.setAttribute('aria-expanded', 'true');
+                els.whyFlaggedChevron.style.transform = 'rotate(180deg)';
                 els.livePulseDot.className = 'w-4 h-4 rounded-full bg-shield listening-pulse shrink-0';
                 els.engineBadge.textContent = 'Local Check Active';
                 els.engineBadge.className = 'px-3 py-1 rounded-full bg-slate-100 border border-slate-300 text-sm font-bold text-ink';
