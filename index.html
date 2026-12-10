@@ -337,6 +337,14 @@
                 <p id="liveGroundingLine" class="hidden text-base font-bold text-ink/85">
                     Stay calm. Kavach Voice is listening with you — do not share money, cards, or OTPs.
                 </p>
+                <div id="liveSituationalWrap" class="hidden rounded-xl bg-slate-50 border border-slate-200 p-3 space-y-1.5">
+                    <p class="text-sm font-bold text-muted">
+                        What caller is doing: <span id="liveCallerClaim" class="text-ink font-bold">Listening to the caller — no scam demand detected yet.</span>
+                    </p>
+                    <p class="text-sm font-bold text-shield">
+                        Your stance right now: <span id="liveUserStance" class="text-ink font-bold">Stay calm and listen — do NOT confirm family names or share personal details yet.</span>
+                    </p>
+                </div>
             </div>
 
             <!-- Safe Verdict Card (Shown only when 5s check finishes as Safe) -->
@@ -451,14 +459,14 @@
             </div>
 
             <!-- Bottom Control Buttons -->
-            <div class="flex flex-col sm:flex-row gap-3">
-                <button id="checkNowMonitorBtn" type="button"
-                    class="hidden tactile-primary min-h-[72px] rounded-2xl bg-shield hover:bg-[#094BB8] text-white font-display text-xl font-extrabold px-6 py-4 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-blue-300">
-                    Check Now
-                </button>
+            <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
                 <button id="stopMonitorBtn" type="button"
                     class="tactile-secondary flex-1 min-h-[72px] rounded-2xl bg-white border-2 border-ink text-ink font-display text-xl font-extrabold px-5 py-4 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-blue-300">
                     End Call Check / Stop Listening
+                </button>
+                <button id="checkNowMonitorBtn" type="button"
+                    class="hidden min-h-[52px] rounded-xl bg-slate-100 hover:bg-slate-200 border border-slate-300 text-ink font-display text-base font-bold px-4 py-3 shrink-0 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-blue-300">
+                    Check Now
                 </button>
             </div>
         </section>
@@ -520,6 +528,14 @@
                         This caller is creating panic and showing strong signs of a synthetic voice. Pause before taking
                         any action.
                     </p>
+                    <div id="alertSituationalBox" class="rounded-2xl bg-red-50/70 border border-red-200 p-3.5 space-y-1.5">
+                        <p class="text-base font-bold text-ink">
+                            What caller claims: <span id="alertCallerClaim" class="font-normal text-ink">Evaluating caller claim...</span>
+                        </p>
+                        <p class="text-base font-bold text-danger">
+                            Your stance right now: <span id="alertUserStance" class="font-bold text-ink">Do NOT send money, share card numbers, or read out OTPs.</span>
+                        </p>
+                    </div>
                 </div>
 
                 <!-- b) Highlighted ASK THIS TRAP QUESTION NOW Box -->
@@ -847,6 +863,9 @@
                 livePulseDot: document.getElementById('livePulseDot'),
                 deepCheckStatusText: document.getElementById('deepCheckStatusText'),
                 liveGroundingLine: document.getElementById('liveGroundingLine'),
+                liveSituationalWrap: document.getElementById('liveSituationalWrap'),
+                liveCallerClaim: document.getElementById('liveCallerClaim'),
+                liveUserStance: document.getElementById('liveUserStance'),
                 engineBadge: document.getElementById('engineBadge'),
                 safeResultCard: document.getElementById('safeResultCard'),
                 safeReasonText: document.getElementById('safeReasonText'),
@@ -883,6 +902,8 @@
                 alertRiskBadge: document.getElementById('alertRiskBadge'),
                 interventionVerdictTitle: document.getElementById('interventionVerdictTitle'),
                 alertPlainReason: document.getElementById('alertPlainReason'),
+                alertCallerClaim: document.getElementById('alertCallerClaim'),
+                alertUserStance: document.getElementById('alertUserStance'),
                 alertSwitchTrapBtn: document.getElementById('alertSwitchTrapBtn'),
                 alertTrapQuestionText: document.getElementById('alertTrapQuestionText'),
                 newTrapQuestionBadge: document.getElementById('newTrapQuestionBadge'),
@@ -930,6 +951,7 @@
                 pendingRmsSamples: [],
                 recognition: null,
                 analysisIntervalId: null,
+                heartbeatIntervalId: null,
                 countdownIntervalId: null,
                 demoTimers: [],
                 demoNodes: [],
@@ -939,6 +961,11 @@
                 elapsedMs: 0,
                 isAnalyzing: false,
                 rollingOver: false,
+                peakRmsSinceLastCheck: 0,
+                scanCount: 0,
+                scansSinceRollover: 0,
+                lastUpdatedAtMs: 0,
+                detectedQuotesSoFar: [],
                 speechActivityMs: 0,
                 silenceSinceSpeechMs: 0,
                 hasUnanalyzedSpeech: false,
@@ -1580,7 +1607,9 @@
                     .map((item) => `<li>${escapeHtml(item)}</li>`)
                     .join('');
 
-                const quotes = Array.isArray(result.verbatimHookQuotes) ? result.verbatimHookQuotes : [];
+                const quotes = Array.isArray(result.verbatimHookQuotes) && result.verbatimHookQuotes.length > 0
+                    ? result.verbatimHookQuotes
+                    : state.detectedQuotesSoFar;
                 if (quotes.length > 0) {
                     els.drawerQuotesWrap.classList.remove('hidden');
                     els.drawerQuotesList.innerHTML = quotes
@@ -1672,6 +1701,10 @@
                     : 'SUSPICIOUS CALL — VERIFY FIRST';
 
                 els.alertPlainReason.textContent = result.plainEnglishReason;
+                els.alertCallerClaim.textContent = result.currentCallerClaim || result.plainEnglishReason;
+                els.alertUserStance.textContent =
+                    result.userStanceNow ||
+                    'Do NOT send money, share card numbers, or read out OTPs — ask the verification trap question below or hang up.';
 
                 const resultTrapList = [];
                 if (typeof result.recommendedTrapQuestion === 'string' && result.recommendedTrapQuestion.trim()) {
@@ -1839,7 +1872,8 @@
                     source: state.source,
                     isLiveOngoing: Boolean(isLiveOngoing),
                     previousSummary: state.previousSummary || '',
-                    highestRiskSeen: highestLabel
+                    highestRiskSeen: highestLabel,
+                    detectedQuotesSoFar: state.detectedQuotesSoFar
                 };
 
                 try {
@@ -1876,12 +1910,32 @@
                     }
                 }
 
-                // Update running summary for rollover continuity
+                // Update running summary & accumulate verbatim quotes for rollover continuity
                 if (typeof result.runningSummary === 'string' && result.runningSummary.trim()) {
                     state.previousSummary = result.runningSummary.trim();
                 } else if (typeof result.plainEnglishReason === 'string' && result.plainEnglishReason.trim()) {
                     state.previousSummary = result.plainEnglishReason.trim();
                 }
+
+                if (Array.isArray(result.verbatimHookQuotes)) {
+                    for (const q of result.verbatimHookQuotes) {
+                        const trimmed = String(q || '').trim();
+                        if (trimmed && !state.detectedQuotesSoFar.includes(trimmed)) {
+                            state.detectedQuotesSoFar.push(trimmed);
+                        }
+                    }
+                    state.detectedQuotesSoFar = state.detectedQuotesSoFar.slice(-8);
+                }
+
+                // Update live situational brief card during monitoring
+                if (state.source === 'live-mic') {
+                    els.liveCallerClaim.textContent =
+                        result.currentCallerClaim || result.plainEnglishReason || 'Listening to caller...';
+                    els.liveUserStance.textContent =
+                        result.userStanceNow ||
+                        'Stay calm and listen — do NOT confirm family names or share personal details yet.';
+                }
+                state.lastUpdatedAtMs = Date.now();
 
                 const incomingRank = riskRank(result.riskLevel);
                 let effectiveResult = result;
@@ -1952,28 +2006,29 @@
                 if (!state.active || state.source !== 'live-mic') return;
                 if (state.isAnalyzing) return;
 
-                const now = Date.now();
-                if (isLiveOngoing && !force && now - state.lastAnalysisAtMs < 6000) {
-                    return;
-                }
-
                 state.isAnalyzing = true;
-                state.lastAnalysisAtMs = now;
+                state.scanCount += 1;
+                state.scansSinceRollover += 1;
+                state.lastAnalysisAtMs = Date.now();
+                state.peakRmsSinceLastCheck = 0;
                 state.speechActivityMs = 0;
                 state.silenceSinceSpeechMs = 0;
                 state.hasUnanalyzedSpeech = false;
 
-                els.engineBadge.textContent = 'Checking with AI...';
+                els.deepCheckStatusText.textContent = `Live scan #${state.scanCount}... Listening`;
+                els.engineBadge.textContent = `Live scan #${state.scanCount}...`;
                 if (state.alertTriggered) {
-                    els.alertEnginePill.textContent = 'Updating AI check...';
+                    els.alertEnginePill.textContent = `Live scan #${state.scanCount}...`;
                 }
 
                 try {
                     let audioBase64 = '';
                     let mimeType = 'audio/webm';
+                    let capturedBytes = 0;
 
                     const cumBlob = buildLiveCumulativeBlob();
                     if (cumBlob && cumBlob.size > 0) {
+                        capturedBytes = cumBlob.size;
                         audioBase64 = await blobToBase64(cumBlob);
                         mimeType = (cumBlob.type ? cumBlob.type.split(';')[0] : '') || state.recordedMime || 'audio/webm';
                     } else if (state.pcmChunks.length > 0 && state.audioCtx) {
@@ -1982,6 +2037,17 @@
                         const capped = downsampled.length > 128000 ? downsampled.slice(0, 128000) : downsampled;
                         audioBase64 = encodeWavBase64(capped, 16000);
                         mimeType = 'audio/wav';
+                    }
+
+                    // Rollover after 4 ticks (~32s) or >250 KB right after grabbing payload
+                    // so every blob keeps a valid header and stays tiny (~24-100 KB) for 2-3s latency
+                    if (
+                        isLiveOngoing &&
+                        state.micStream &&
+                        !state.rollingOver &&
+                        (state.scansSinceRollover >= 4 || capturedBytes > 250 * 1024)
+                    ) {
+                        rolloverLiveMediaRecorder(state.micStream, state.selectedRecorderMime, sessionId);
                     }
 
                     const result = await postAnalyzeRequest({
@@ -2170,33 +2236,22 @@
                     renderLiveMetricsAndMeter();
 
                     if (state.source === 'live-mic' && !state.liveCallEnded) {
-                        const activeSpeechThresh = Math.max(0.014, state.frameTracker.peakActiveRms * 0.22);
-                        if (rms >= activeSpeechThresh) {
-                            state.speechActivityMs += 250;
-                            state.silenceSinceSpeechMs = 0;
-                            if (state.speechActivityMs >= 1000) {
-                                state.hasUnanalyzedSpeech = true;
-                            }
-                        } else if (state.speechActivityMs >= 1500) {
-                            state.silenceSinceSpeechMs += 250;
+                        if (rms > state.peakRmsSinceLastCheck) {
+                            state.peakRmsSinceLastCheck = rms;
+                        }
+                        if (rms >= 0.0015) {
+                            state.hasUnanalyzedSpeech = true;
                         }
 
-                        els.deepCheckStatusText.textContent = state.isAnalyzing
-                            ? `Listening (${formatElapsedClock(state.elapsedMs)}) — Checking speech...`
-                            : `Listening with you · ${formatElapsedClock(state.elapsedMs)}`;
-
-                        const cooldownOk = Date.now() - state.lastAnalysisAtMs >= 6000;
-                        const enoughNewSpeech = state.speechActivityMs >= 6500;
-                        const naturalPauseAfterSpeech =
-                            state.speechActivityMs >= 2000 && state.silenceSinceSpeechMs >= 1500;
-
-                        if (
-                            !state.isAnalyzing &&
-                            cooldownOk &&
-                            state.allChunks.length > 0 &&
-                            (enoughNewSpeech || naturalPauseAfterSpeech)
-                        ) {
-                            runLiveAnalysisPass({ isLiveOngoing: true, force: false });
+                        if (state.isAnalyzing) {
+                            els.deepCheckStatusText.textContent = `Live scan #${state.scanCount}... Listening`;
+                        } else if (state.lastUpdatedAtMs > 0) {
+                            const sinceSec = Math.max(0, Math.floor((Date.now() - state.lastUpdatedAtMs) / 1000));
+                            const nextInSec = Math.max(1, 8 - (sinceSec % 8));
+                            els.deepCheckStatusText.textContent = `Updated ${sinceSec}s ago · Next auto-check in ${nextInSec}s`;
+                        } else {
+                            const firstInSec = Math.max(1, Math.ceil((8000 - state.elapsedMs) / 1000));
+                            els.deepCheckStatusText.textContent = `Listening · ${formatElapsedClock(state.elapsedMs)} · Auto-check in ${firstInSec}s`;
                         }
                     } else if (state.source !== 'live-mic' && !state.deepCheckTriggered) {
                         // Single-pass 5s countdown for demos
@@ -2220,6 +2275,10 @@
                 if (state.analysisIntervalId) {
                     clearInterval(state.analysisIntervalId);
                     state.analysisIntervalId = null;
+                }
+                if (state.heartbeatIntervalId) {
+                    clearInterval(state.heartbeatIntervalId);
+                    state.heartbeatIntervalId = null;
                 }
                 if (state.countdownIntervalId) {
                     clearInterval(state.countdownIntervalId);
@@ -2327,6 +2386,11 @@
                 state.elapsedMs = 0;
                 state.isAnalyzing = false;
                 state.rollingOver = false;
+                state.peakRmsSinceLastCheck = 0;
+                state.scanCount = 0;
+                state.scansSinceRollover = 0;
+                state.lastUpdatedAtMs = 0;
+                state.detectedQuotesSoFar = [];
                 state.speechActivityMs = 0;
                 state.silenceSinceSpeechMs = 0;
                 state.hasUnanalyzedSpeech = false;
@@ -2363,13 +2427,17 @@
                 els.engineBadge.className = 'px-3 py-1 rounded-full bg-slate-100 border border-slate-300 text-sm font-bold text-ink';
 
                 if (sourceType === 'live-mic') {
-                    els.deepCheckStatusText.textContent = 'Listening with you · 0:00';
+                    els.deepCheckStatusText.textContent = 'Listening · 0:00 · Auto-check in 8s';
                     els.liveGroundingLine.classList.remove('hidden');
+                    els.liveSituationalWrap.classList.remove('hidden');
+                    els.liveCallerClaim.textContent = 'Listening to the caller — no scam demand detected yet.';
+                    els.liveUserStance.textContent = 'Stay calm and listen — do NOT confirm family names or share personal details yet.';
                     els.checkNowMonitorBtn.classList.remove('hidden');
                     els.stopMonitorBtn.textContent = 'End Call Check / Stop Listening';
                 } else {
                     els.deepCheckStatusText.textContent = 'Listening... 5s AI voice check in 5s';
                     els.liveGroundingLine.classList.add('hidden');
+                    els.liveSituationalWrap.classList.add('hidden');
                     els.checkNowMonitorBtn.classList.add('hidden');
                     els.stopMonitorBtn.textContent = 'Stop & Check Another Call';
                 }
@@ -2401,9 +2469,23 @@
             function startChunkedMediaRecorder(stream, selectedMime, sessionId) {
                 if (typeof MediaRecorder === 'undefined') return;
                 try {
-                    const mr = selectedMime
-                        ? new MediaRecorder(stream, { mimeType: selectedMime })
-                        : new MediaRecorder(stream);
+                    let mr;
+                    if (selectedMime) {
+                        try {
+                            mr = new MediaRecorder(stream, {
+                                mimeType: selectedMime,
+                                audioBitsPerSecond: 24000
+                            });
+                        } catch {
+                            mr = new MediaRecorder(stream, { mimeType: selectedMime });
+                        }
+                    } else {
+                        try {
+                            mr = new MediaRecorder(stream, { audioBitsPerSecond: 24000 });
+                        } catch {
+                            mr = new MediaRecorder(stream);
+                        }
+                    }
                     state.recordedMime = ((mr.mimeType || selectedMime || 'audio/webm').split(';')[0]) || 'audio/webm';
                     mr.ondataavailable = (ev) => {
                         if (!state.active || state.sessionId !== sessionId) return;
@@ -2411,11 +2493,6 @@
                             state.allChunks.push(ev.data);
                             state.recordedBlobs.push(ev.data);
                             state.cumulativeBytes += ev.data.size;
-
-                            // 2 MB rollover guard so Vercel payload limit is never hit on long calls
-                            if (state.cumulativeBytes >= 1.9 * 1024 * 1024 && !state.rollingOver) {
-                                rolloverLiveMediaRecorder(stream, selectedMime, sessionId);
-                            }
                         }
                     };
                     mr.start(1000);
@@ -2431,13 +2508,10 @@
                 try {
                     await finalizeMediaRecorderBlob();
                     if (!state.active || state.sessionId !== sessionId) return;
-                    if (state.hasUnanalyzedSpeech && !state.isAnalyzing) {
-                        await runLiveAnalysisPass({ isLiveOngoing: true, force: true });
-                    }
-                    if (!state.active || state.sessionId !== sessionId) return;
                     state.allChunks = [];
                     state.recordedBlobs = [];
                     state.cumulativeBytes = 0;
+                    state.scansSinceRollover = 0;
                     startChunkedMediaRecorder(stream, selectedMime, sessionId);
                 } finally {
                     if (state.sessionId === sessionId) {
@@ -2464,6 +2538,10 @@
                 if (state.analysisIntervalId) {
                     clearInterval(state.analysisIntervalId);
                     state.analysisIntervalId = null;
+                }
+                if (state.heartbeatIntervalId) {
+                    clearInterval(state.heartbeatIntervalId);
+                    state.heartbeatIntervalId = null;
                 }
 
                 await finalizeMediaRecorderBlob();
@@ -2550,6 +2628,14 @@
 
                 els.speechEngineStatus.textContent = 'All Languages Active';
                 start250msMonitorLoops(sessionId);
+
+                // Guaranteed 8-second auto-heartbeat (zero user clicks required)
+                state.heartbeatIntervalId = setInterval(() => {
+                    if (!state.active || state.sessionId !== sessionId || state.liveCallEnded) return;
+                    if (state.isAnalyzing) return;
+                    if (state.peakRmsSinceLastCheck < 0.0015) return;
+                    runLiveAnalysisPass({ isLiveOngoing: true, force: false });
+                }, 8000);
             }
 
             // -------------------- FLOW 2: WHATSAPP VOICE NOTE UPLOAD --------------------

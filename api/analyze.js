@@ -286,10 +286,26 @@ function runLocalFallback(payload, fallbackReason) {
     }
   }
 
+  let currentCallerClaim = isLiveOngoing
+    ? 'Listening to the caller — no emergency or payment demand detected yet.'
+    : 'No scam demand or suspicious voice artifacts were detected in this recording.';
+
+  let userStanceNow = isLiveOngoing
+    ? 'Stay calm and listen — do NOT confirm family names or share personal details yet.'
+    : 'You can continue normally, but never share OTPs or send money without confirming.';
+
+  if (riskLevel === 'High Risk' || riskLevel === 'Caution') {
+    currentCallerClaim = plainEnglishReason;
+    userStanceNow =
+      'Do NOT send money, share card numbers, or read out OTPs — ask the verification trap question below or hang up.';
+  }
+
   return {
     riskLevel,
     confidence,
     detectedLanguage: 'Auto-detect unavailable (offline)',
+    currentCallerClaim,
+    userStanceNow,
     plainEnglishReason,
     verbatimHookQuotes: [],
     detectedHookTactics,
@@ -311,6 +327,9 @@ function buildGeminiPrompt(payload) {
   const isLiveOngoing = Boolean(payload.isLiveOngoing);
   const previousSummary = String(payload.previousSummary || '').trim();
   const highestRiskSeen = String(payload.highestRiskSeen || '').trim();
+  const detectedQuotesSoFar = Array.isArray(payload.detectedQuotesSoFar)
+    ? payload.detectedQuotesSoFar.map((q) => String(q).trim()).filter(Boolean).slice(0, 6)
+    : [];
 
   return [
     'You are Fraud Shield: Kavach Voice, protecting panicked elderly users worldwide and across India from Stage 02 "The Hook" emergency, impersonation, and AI voice-cloning scams.',
@@ -330,6 +349,8 @@ function buildGeminiPrompt(payload) {
     isLiveOngoing
       ? '- THIS IS AN ONGOING LIVE CALL (isLiveOngoing: true). If only normal greetings or setup have happened so far with no threat, urgency, or payment/data extraction yet, return riskLevel "monitoring" and do NOT guess an early verdict or declare "Safe".'
       : '- THIS IS A COMPLETE / FINAL ANALYSIS (isLiveOngoing: false). Return "Safe", "Caution", or "High Risk".',
+    '- currentCallerClaim: 1 crisp sentence stating exactly what the caller is saying/doing right now (e.g., "Caller claims to be a hospital worker saying your mother had an accident and asking for card details for a procedure.").',
+    '- userStanceNow: 1 direct, grounding instruction telling the user what their exact position should be right now (e.g., during early monitoring: "Stay calm and listen — do NOT confirm family names or share personal details yet."; during scam detection: "Do NOT read out your card number or stay pressured — ask the verification trap question below or hang up.").',
     '- plainEnglishReason: 1-2 short, crystal-clear sentences naming who the caller claims to be, who they claim is in danger, and the exact demand.',
     '- verbatimHookQuotes: array of exact short quotes of panic, urgency, impersonation, or payment/card/OTP demands spoken by the Caller (include brief English translation in parentheses if non-English).',
     '- recommendedTrapQuestion + trapQuestions (3 un-fumbleable verification questions matched strictly to the Caller\'s role and exact claim) + trapQuestionHint (1 calm sentence explaining why this exposes the caller).',
@@ -341,6 +362,7 @@ function buildGeminiPrompt(payload) {
     `Live Ongoing: ${isLiveOngoing ? 'true' : 'false'}`,
     previousSummary ? `Previous Call Summary: "${previousSummary}"` : '',
     highestRiskSeen ? `Highest Risk Seen So Far: ${highestRiskSeen}` : '',
+    detectedQuotesSoFar.length > 0 ? `Earlier Flagged Quotes: ${detectedQuotesSoFar.join(' | ')}` : '',
     transcript ? `Context Note: "${transcript}"` : 'Audio Source: Analyze raw audio directly.',
     'Measured Web Audio Telemetry:',
     `- Digital Silence Floor: ${Number(metrics.silenceFloorPct || 0)}%`,
@@ -430,10 +452,24 @@ function sanitizeGeminiResult(parsed, payload) {
       ? parsed.runningSummary.trim()
       : plainEnglishReason;
 
+  const currentCallerClaim =
+    typeof parsed.currentCallerClaim === 'string' && parsed.currentCallerClaim.trim()
+      ? parsed.currentCallerClaim.trim()
+      : plainEnglishReason;
+
+  const userStanceNow =
+    typeof parsed.userStanceNow === 'string' && parsed.userStanceNow.trim()
+      ? parsed.userStanceNow.trim()
+      : riskLevel === 'monitoring' || riskLevel === 'Safe'
+        ? 'Stay calm and listen — do NOT confirm family names or share personal details yet.'
+        : 'Do NOT send money, share card numbers, or read out OTPs — ask the verification trap question below or hang up.';
+
   return {
     riskLevel,
     confidence,
     detectedLanguage,
+    currentCallerClaim,
+    userStanceNow,
     plainEnglishReason,
     verbatimHookQuotes,
     detectedHookTactics,
@@ -517,6 +553,8 @@ module.exports = async (req, res) => {
               riskLevel: { type: 'STRING', enum: ['monitoring', 'Safe', 'Caution', 'High Risk'] },
               confidence: { type: 'INTEGER' },
               detectedLanguage: { type: 'STRING' },
+              currentCallerClaim: { type: 'STRING' },
+              userStanceNow: { type: 'STRING' },
               plainEnglishReason: { type: 'STRING' },
               verbatimHookQuotes: {
                 type: 'ARRAY',
@@ -553,6 +591,8 @@ module.exports = async (req, res) => {
               'riskLevel',
               'confidence',
               'detectedLanguage',
+              'currentCallerClaim',
+              'userStanceNow',
               'plainEnglishReason',
               'verbatimHookQuotes',
               'detectedHookTactics',
