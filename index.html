@@ -1255,7 +1255,7 @@
                 const combinedText = (state.transcript + ' ' + state.interimTranscript).trim();
                 const lowerText = combinedText.toLowerCase();
                 let role = 'family';
-                if (/\b(hospital|doctor|nurse|clinic|icu|surgery|operation|admission|ward|insurance)\b/i.test(lowerText)) {
+                if (/\b(hospital|doctor|nurse|clinic|icu|surgery|surgeon|operation|admission|ward|insurance|medical|ambulance)\b/i.test(lowerText)) {
                     role = 'hospital';
                 } else if (/\b(police|cbi|customs|arrest|warrant|courier|parcel|bank|rbi|kyc|account|station|cyber\s*crime)\b/i.test(lowerText)) {
                     role = 'authority';
@@ -1551,6 +1551,11 @@
                 els.whatsappAlertLink.href = `https://wa.me/?text=${encodeURIComponent(waMessage)}`;
 
                 populateWhyFlaggedDrawer(result);
+
+                // Always ensure "Why AI Flagged This" is expanded by default when an alert renders
+                els.whyFlaggedContent.classList.remove('hidden');
+                els.whyFlaggedToggle.setAttribute('aria-expanded', 'true');
+                els.whyFlaggedChevron.style.transform = 'rotate(180deg)';
 
                 if (!state.alertDismissedToMonitor) {
                     els.interventionModal.classList.remove('hidden');

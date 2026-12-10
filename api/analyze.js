@@ -134,7 +134,7 @@ function readJsonBody(req) {
 
 function detectCallerRole(transcript) {
   const text = (transcript || '').toLowerCase();
-  if (/\b(hospital|doctor|nurse|clinic|icu|surgery|operation|admission|ward|insurance)\b/i.test(text)) {
+  if (/\b(hospital|doctor|nurse|clinic|icu|surgery|surgeon|operation|admission|ward|insurance|medical|ambulance)\b/i.test(text)) {
     return 'hospital';
   }
   if (/\b(police|cbi|customs|arrest|warrant|courier|parcel|bank|rbi|kyc|account|station|cyber\s*crime)\b/i.test(text)) {
