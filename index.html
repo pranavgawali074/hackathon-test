@@ -319,19 +319,24 @@
                 </div>
             </div>
 
-            <!-- SPEED LAYER 3 STATUS STRIP (5s Verification Progress) -->
+            <!-- SPEED LAYER 3 STATUS STRIP -->
             <div id="deepCheckBanner"
-                class="rounded-2xl bg-white border-2 border-slate-300 px-4 py-3.5 flex items-center justify-between gap-3 flex-wrap">
-                <div class="flex items-center gap-3">
-                    <span id="livePulseDot" class="w-4 h-4 rounded-full bg-shield listening-pulse shrink-0"></span>
-                    <span id="deepCheckStatusText" class="text-lg font-bold text-ink">
-                        Listening... 5s AI voice check in 5s
+                class="rounded-2xl bg-white border-2 border-slate-300 px-4 py-3.5 space-y-2">
+                <div class="flex items-center justify-between gap-3 flex-wrap">
+                    <div class="flex items-center gap-3">
+                        <span id="livePulseDot" class="w-4 h-4 rounded-full bg-shield listening-pulse shrink-0"></span>
+                        <span id="deepCheckStatusText" class="text-lg font-bold text-ink">
+                            Listening... 0:00
+                        </span>
+                    </div>
+                    <span id="engineBadge"
+                        class="px-3 py-1 rounded-full bg-slate-100 border border-slate-300 text-sm font-bold text-ink">
+                        Local Check Active
                     </span>
                 </div>
-                <span id="engineBadge"
-                    class="px-3 py-1 rounded-full bg-slate-100 border border-slate-300 text-sm font-bold text-ink">
-                    Local Check Active
-                </span>
+                <p id="liveGroundingLine" class="hidden text-base font-bold text-ink/85">
+                    Stay calm. Kavach Voice is listening with you — do not share money, cards, or OTPs.
+                </p>
             </div>
 
             <!-- Safe Verdict Card (Shown only when 5s check finishes as Safe) -->
@@ -447,9 +452,13 @@
 
             <!-- Bottom Control Buttons -->
             <div class="flex flex-col sm:flex-row gap-3">
+                <button id="checkNowMonitorBtn" type="button"
+                    class="hidden tactile-primary min-h-[72px] rounded-2xl bg-shield hover:bg-[#094BB8] text-white font-display text-xl font-extrabold px-6 py-4 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-blue-300">
+                    Check Now
+                </button>
                 <button id="stopMonitorBtn" type="button"
                     class="tactile-secondary flex-1 min-h-[72px] rounded-2xl bg-white border-2 border-ink text-ink font-display text-xl font-extrabold px-5 py-4 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-blue-300">
-                    Stop &amp; Check Another Call
+                    End Call Check / Stop Listening
                 </button>
             </div>
         </section>
@@ -460,10 +469,22 @@
             <!-- Top Calm Safety Strip -->
             <div id="interventionTopBar" class="w-full bg-danger text-white px-5 py-3.5">
                 <div class="max-w-xl mx-auto flex items-center justify-between gap-3 flex-wrap">
-                    <span class="font-display text-lg font-extrabold tracking-tight">Kavach Voice Active Protection</span>
-                    <span id="alertEnginePill" class="px-3 py-1 rounded-full bg-white/20 text-sm font-bold text-white">
-                        Checking with Gemini AI...
-                    </span>
+                    <div class="flex items-center gap-2.5 flex-wrap">
+                        <span id="alertTopBarTitle" class="font-display text-lg font-extrabold tracking-tight">Kavach Voice Active Protection</span>
+                        <span id="alertEnginePill" class="px-3 py-1 rounded-full bg-white/20 text-sm font-bold text-white">
+                            Checking with Gemini AI...
+                        </span>
+                    </div>
+                    <div id="alertLiveControls" class="hidden items-center gap-2">
+                        <button id="alertCheckNowBtn" type="button"
+                            class="px-3 py-1.5 rounded-xl bg-white text-ink text-sm font-extrabold hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white">
+                            Check Now
+                        </button>
+                        <button id="alertEndCallBtn" type="button"
+                            class="px-3 py-1.5 rounded-xl bg-black/25 border border-white/40 text-white text-sm font-extrabold hover:bg-black/35 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white">
+                            End Call
+                        </button>
+                    </div>
                 </div>
             </div>
 
@@ -516,6 +537,10 @@
                     <p id="alertTrapQuestionText" class="font-display text-2xl font-extrabold text-ink leading-snug">
                         Ask them: What did we eat last Sunday?
                     </p>
+                    <button id="newTrapQuestionBadge" type="button"
+                        class="hidden px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-sm font-extrabold text-left focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amber-300">
+                        New situation update — tap for sharper question
+                    </button>
                     <p id="alertTrapQuestionHelper" class="text-base text-ink/85">
                         A scammer cannot verify real details on the spot. If they dodge the question or keep rushing
                         you, hang up.
@@ -627,6 +652,11 @@
                             </div>
                             <ul id="drawerAcousticList"
                                 class="mt-2.5 space-y-1.5 text-base text-ink list-disc list-inside"></ul>
+                        </div>
+
+                        <div id="drawerQuotesWrap" class="hidden">
+                            <h4 class="font-display text-lg font-bold text-ink mb-2">Caller Quotes Flagged</h4>
+                            <div id="drawerQuotesList" class="flex flex-wrap gap-2"></div>
                         </div>
 
                         <div>
@@ -816,6 +846,7 @@
                 deepCheckBanner: document.getElementById('deepCheckBanner'),
                 livePulseDot: document.getElementById('livePulseDot'),
                 deepCheckStatusText: document.getElementById('deepCheckStatusText'),
+                liveGroundingLine: document.getElementById('liveGroundingLine'),
                 engineBadge: document.getElementById('engineBadge'),
                 safeResultCard: document.getElementById('safeResultCard'),
                 safeReasonText: document.getElementById('safeReasonText'),
@@ -840,15 +871,21 @@
                 speechEngineStatus: document.getElementById('speechEngineStatus'),
                 hookChipsContainer: document.getElementById('hookChipsContainer'),
                 transcriptBox: document.getElementById('transcriptBox'),
+                checkNowMonitorBtn: document.getElementById('checkNowMonitorBtn'),
                 stopMonitorBtn: document.getElementById('stopMonitorBtn'),
 
                 interventionTopBar: document.getElementById('interventionTopBar'),
+                alertTopBarTitle: document.getElementById('alertTopBarTitle'),
                 alertEnginePill: document.getElementById('alertEnginePill'),
+                alertLiveControls: document.getElementById('alertLiveControls'),
+                alertCheckNowBtn: document.getElementById('alertCheckNowBtn'),
+                alertEndCallBtn: document.getElementById('alertEndCallBtn'),
                 alertRiskBadge: document.getElementById('alertRiskBadge'),
                 interventionVerdictTitle: document.getElementById('interventionVerdictTitle'),
                 alertPlainReason: document.getElementById('alertPlainReason'),
                 alertSwitchTrapBtn: document.getElementById('alertSwitchTrapBtn'),
                 alertTrapQuestionText: document.getElementById('alertTrapQuestionText'),
+                newTrapQuestionBadge: document.getElementById('newTrapQuestionBadge'),
                 alertTrapQuestionHelper: document.getElementById('alertTrapQuestionHelper'),
                 calmStepsList: document.getElementById('calmStepsList'),
                 whatsappAlertLink: document.getElementById('whatsappAlertLink'),
@@ -863,6 +900,8 @@
                 drawerPauseMetric: document.getElementById('drawerPauseMetric'),
                 drawerFlatMetric: document.getElementById('drawerFlatMetric'),
                 drawerAcousticList: document.getElementById('drawerAcousticList'),
+                drawerQuotesWrap: document.getElementById('drawerQuotesWrap'),
+                drawerQuotesList: document.getElementById('drawerQuotesList'),
                 drawerHookTags: document.getElementById('drawerHookTags'),
                 drawerHookList: document.getElementById('drawerHookList'),
                 drawerTranscript: document.getElementById('drawerTranscript'),
@@ -882,8 +921,11 @@
                 micStream: null,
                 workletNode: null,
                 mediaRecorder: null,
+                selectedRecorderMime: '',
+                allChunks: [],
+                cumulativeBytes: 0,
                 recordedBlobs: [],
-                recordedMime: 'audio/wav',
+                recordedMime: 'audio/webm',
                 pcmChunks: [],
                 pendingRmsSamples: [],
                 recognition: null,
@@ -895,6 +937,18 @@
                 demoAudioPayload: null,
                 objectUrl: null,
                 elapsedMs: 0,
+                isAnalyzing: false,
+                rollingOver: false,
+                speechActivityMs: 0,
+                silenceSinceSpeechMs: 0,
+                hasUnanalyzedSpeech: false,
+                lastAnalysisAtMs: 0,
+                highestRiskRank: 0,
+                highestRiskResult: null,
+                previousSummary: '',
+                liveCallEnded: false,
+                alertTrapDisplayed: false,
+                pendingTrapJumpIndex: -1,
                 deepCheckTriggered: false,
                 deepCheckComplete: false,
                 alertTriggered: false,
@@ -937,12 +991,31 @@
                 return Math.floor(Math.random() * TRAP_QUESTIONS.length);
             }
 
+            function riskRank(level) {
+                if (level === 'High Risk' || level === 'high') return 2;
+                if (level === 'Caution' || level === 'medium') return 1;
+                return 0;
+            }
+
+            function formatElapsedClock(ms) {
+                const totalSec = Math.max(0, Math.floor(ms / 1000));
+                const mins = Math.floor(totalSec / 60);
+                const secs = totalSec % 60;
+                return `${mins}:${secs < 10 ? '0' : ''}${secs}`;
+            }
+
             function rotateTrapQuestion() {
                 const pool =
                     state.activeTrapQuestions && state.activeTrapQuestions.length > 0
                         ? state.activeTrapQuestions
                         : TRAP_QUESTIONS;
-                state.trapIndex = (state.trapIndex + 1) % pool.length;
+                if (state.pendingTrapJumpIndex >= 0 && state.pendingTrapJumpIndex < pool.length) {
+                    state.trapIndex = state.pendingTrapJumpIndex;
+                    state.pendingTrapJumpIndex = -1;
+                } else {
+                    state.trapIndex = (state.trapIndex + 1) % pool.length;
+                }
+                els.newTrapQuestionBadge.classList.add('hidden');
                 const q = pool[state.trapIndex];
                 els.layer1TrapText.textContent = q;
                 els.alertTrapQuestionText.textContent = q;
@@ -950,12 +1023,17 @@
 
             function renderCalmSteps(steps) {
                 if (!els.calmStepsList) return;
-                const list = Array.isArray(steps) && steps.length > 0 ? steps : ROLE_PROFILES.family.calmSteps;
+                const list = Array.isArray(steps) && steps.length > 0 ? steps : ROLE_PROFILES.general.calmSteps;
+                // Preserve user's checked-off checkboxes across live updates
+                const prevChecked = Array.from(
+                    els.calmStepsList.querySelectorAll('input[type="checkbox"]')
+                ).map((cb) => cb.checked);
+
                 els.calmStepsList.innerHTML = list
                     .map(
-                        (step) => `
+                        (step, idx) => `
                         <label class="flex items-start gap-4 p-3.5 rounded-2xl bg-slate-50 border-2 border-slate-200 cursor-pointer">
-                            <input type="checkbox" class="mt-1 w-7 h-7 accent-safe rounded shrink-0" />
+                            <input type="checkbox" ${prevChecked[idx] ? 'checked' : ''} class="mt-1 w-7 h-7 accent-safe rounded shrink-0" />
                             <span>
                                 <span class="font-display text-xl font-bold text-ink block">${escapeHtml(step.title)}</span>
                                 <span class="text-base text-muted block">${escapeHtml(step.detail)}</span>
@@ -1281,9 +1359,9 @@
                 };
             }
 
-            function buildClientFallbackResult(fallbackReason) {
+            function buildClientFallbackResult(fallbackReason, isLiveOngoing = false) {
                 const evalRes = evaluateLocalRisk();
-                const riskLevel = evalRes.riskLevel;
+                const riskLevel = isLiveOngoing && evalRes.riskLevel === 'Safe' ? 'monitoring' : evalRes.riskLevel;
                 const totalScore = evalRes.totalScore;
 
                 let confidence = 72;
@@ -1291,6 +1369,8 @@
                     confidence = Math.min(97, Math.max(82, 70 + Math.round(totalScore * 0.28)));
                 } else if (riskLevel === 'Caution') {
                     confidence = Math.min(84, Math.max(66, 55 + Math.round(totalScore * 0.4)));
+                } else if (riskLevel === 'monitoring') {
+                    confidence = 75;
                 } else {
                     confidence = Math.min(94, Math.max(78, 92 - totalScore));
                 }
@@ -1443,9 +1523,10 @@
 
                 els.transcriptBox.innerHTML = formatHighlightedTranscript(combinedText);
 
-                // Trigger Active Intervention Screen cleanly after Layer 2 has had ~2.3s to visibly update,
-                // or immediately on High Risk after 2.2s, or immediately once Gemini finishes.
+                // Trigger Active Intervention Screen for demos/uploads only;
+                // Live speakerphone calls escalate strictly from /api/analyze results (one-way ratchet)
                 if (
+                    state.source !== 'live-mic' &&
                     !state.alertTriggered &&
                     !state.alertDismissedToMonitor &&
                     (displayRisk === 'High Risk' || displayRisk === 'Caution')
@@ -1460,8 +1541,8 @@
                         const interimAlertData = state.finalResult || buildClientFallbackResult('Live Layer 2 detection');
                         openInterventionScreen(interimAlertData, !state.deepCheckComplete);
                     }
-                } else if (state.alertTriggered && !state.deepCheckComplete) {
-                    // Keep drawer metrics synced while awaiting 5s Gemini check
+                } else if (state.alertTriggered && !state.deepCheckComplete && state.source !== 'live-mic') {
+                    // Keep drawer metrics synced while awaiting single-pass Gemini check
                     populateWhyFlaggedDrawer(buildClientFallbackResult('Live Layer 2 detection'));
                 }
             }
@@ -1499,6 +1580,20 @@
                     .map((item) => `<li>${escapeHtml(item)}</li>`)
                     .join('');
 
+                const quotes = Array.isArray(result.verbatimHookQuotes) ? result.verbatimHookQuotes : [];
+                if (quotes.length > 0) {
+                    els.drawerQuotesWrap.classList.remove('hidden');
+                    els.drawerQuotesList.innerHTML = quotes
+                        .map(
+                            (q) =>
+                                `<span class="px-3 py-1.5 rounded-xl bg-amber-100 border border-amber-400 text-ink text-sm font-bold">"${escapeHtml(q)}"</span>`
+                        )
+                        .join('');
+                } else {
+                    els.drawerQuotesWrap.classList.add('hidden');
+                    els.drawerQuotesList.innerHTML = '';
+                }
+
                 if (hookLabels.length > 0) {
                     els.drawerHookTags.innerHTML = hookLabels
                         .map(
@@ -1533,16 +1628,30 @@
             }
 
             function openInterventionScreen(result, stillVerifyingWithGemini) {
+                const wasAlreadyOpen = state.alertTriggered;
                 state.alertTriggered = true;
                 els.reopenAlertBtn.classList.remove('hidden');
 
-                const isHigh = result.riskLevel === 'High Risk';
+                const isHigh = result.riskLevel === 'High Risk' || result.riskLevel === 'high';
                 els.interventionTopBar.className = isHigh
                     ? 'w-full bg-danger text-white px-5 py-3.5'
                     : 'w-full bg-caution text-white px-5 py-3.5';
 
+                const isLiveMicRunning = state.source === 'live-mic' && state.active && !state.liveCallEnded;
+                if (isLiveMicRunning) {
+                    els.alertTopBarTitle.textContent = 'Shield active — still listening & updating live';
+                    els.alertLiveControls.classList.remove('hidden');
+                    els.alertLiveControls.classList.add('flex');
+                } else {
+                    els.alertTopBarTitle.textContent = 'Kavach Voice Active Protection';
+                    els.alertLiveControls.classList.add('hidden');
+                    els.alertLiveControls.classList.remove('flex');
+                }
+
                 if (stillVerifyingWithGemini) {
-                    els.alertEnginePill.textContent = 'Running 5s Gemini AI check...';
+                    els.alertEnginePill.textContent = state.isAnalyzing
+                        ? 'Updating AI check...'
+                        : 'Running Gemini AI check...';
                 } else if (result.engine && result.engine.startsWith('gemini-')) {
                     els.alertEnginePill.textContent = 'Verified by Gemini 3.5 Flash-Lite';
                 } else if (result.fallbackReason && result.fallbackReason.includes('not configured')) {
@@ -1577,21 +1686,38 @@
                     }
                 }
 
-                if (!stillVerifyingWithGemini && resultTrapList.length > 0) {
-                    state.activeTrapQuestions = resultTrapList;
-                    state.trapIndex = 0;
-                    els.alertTrapQuestionText.textContent = resultTrapList[0];
-                    els.layer1TrapText.textContent = resultTrapList[0];
+                if (!wasAlreadyOpen || !state.alertTrapDisplayed) {
+                    // Initial alert render: display sharpest question immediately
+                    if (resultTrapList.length > 0) {
+                        state.activeTrapQuestions = resultTrapList;
+                        state.trapIndex = 0;
+                        els.alertTrapQuestionText.textContent = resultTrapList[0];
+                        els.layer1TrapText.textContent = resultTrapList[0];
+                        state.alertTrapDisplayed = true;
+                        els.newTrapQuestionBadge.classList.add('hidden');
+                    } else {
+                        const currentPool =
+                            state.activeTrapQuestions && state.activeTrapQuestions.length > 0
+                                ? state.activeTrapQuestions
+                                : TRAP_QUESTIONS;
+                        els.alertTrapQuestionText.textContent = currentPool[state.trapIndex % currentPool.length];
+                        state.alertTrapDisplayed = true;
+                    }
                 } else if (resultTrapList.length > 0) {
-                    state.activeTrapQuestions = resultTrapList;
-                    state.trapIndex = 0;
-                    els.alertTrapQuestionText.textContent = resultTrapList[0];
-                } else {
-                    const currentPool =
-                        state.activeTrapQuestions && state.activeTrapQuestions.length > 0
-                            ? state.activeTrapQuestions
-                            : TRAP_QUESTIONS;
-                    els.alertTrapQuestionText.textContent = currentPool[state.trapIndex % currentPool.length];
+                    // Live update while user is already reading: merge new sharper questions without hijacking
+                    let addedSharpIndex = -1;
+                    for (const q of resultTrapList) {
+                        if (!state.activeTrapQuestions.includes(q)) {
+                            state.activeTrapQuestions.push(q);
+                            if (addedSharpIndex === -1) {
+                                addedSharpIndex = state.activeTrapQuestions.length - 1;
+                            }
+                        }
+                    }
+                    if (addedSharpIndex >= 0) {
+                        state.pendingTrapJumpIndex = addedSharpIndex;
+                        els.newTrapQuestionBadge.classList.remove('hidden');
+                    }
                 }
 
                 if (result.trapQuestionHint && String(result.trapQuestionHint).trim()) {
@@ -1692,6 +1818,187 @@
             }
 
             // -------------------- SPEED LAYER 3: GEMINI MULTIMODAL API CALL --------------------
+            function buildLiveCumulativeBlob() {
+                if (state.allChunks.length > 0) {
+                    return new Blob(state.allChunks, { type: state.recordedMime || 'audio/webm' });
+                }
+                if (state.recordedBlobs.length > 0) {
+                    return new Blob(state.recordedBlobs, { type: state.recordedMime || 'audio/webm' });
+                }
+                return null;
+            }
+
+            async function postAnalyzeRequest({ audioBase64, mimeType, transcriptText, isLiveOngoing }) {
+                const highestLabel =
+                    state.highestRiskRank === 2 ? 'High Risk' : state.highestRiskRank === 1 ? 'Caution' : 'monitoring';
+                const requestBody = {
+                    audioBase64,
+                    mimeType,
+                    transcript: transcriptText,
+                    metrics: { ...state.metrics },
+                    source: state.source,
+                    isLiveOngoing: Boolean(isLiveOngoing),
+                    previousSummary: state.previousSummary || '',
+                    highestRiskSeen: highestLabel
+                };
+
+                try {
+                    const res = await fetch('/api/analyze', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(requestBody)
+                    });
+                    if (!res.ok) {
+                        return buildClientFallbackResult(`Server returned HTTP ${res.status}`, isLiveOngoing);
+                    }
+                    const json = await res.json();
+                    if (!json || !json.riskLevel) {
+                        return buildClientFallbackResult('Invalid server response', isLiveOngoing);
+                    }
+                    return json;
+                } catch {
+                    return buildClientFallbackResult('Offline / Static server fallback', isLiveOngoing);
+                }
+            }
+
+            function applyAnalysisResult(result, sessionId, isLiveOngoing) {
+                if (state.sessionId !== sessionId) return;
+
+                // Safety safeguard for single-pass offline fallback when local Hook phrases matched
+                if (state.source !== 'live-mic') {
+                    const localEval = evaluateLocalRisk();
+                    if (
+                        localEval.riskLevel === 'High Risk' &&
+                        result.riskLevel === 'Safe' &&
+                        result.engine === 'local-fallback'
+                    ) {
+                        result = buildClientFallbackResult(result.fallbackReason || 'Local safety override', false);
+                    }
+                }
+
+                // Update running summary for rollover continuity
+                if (typeof result.runningSummary === 'string' && result.runningSummary.trim()) {
+                    state.previousSummary = result.runningSummary.trim();
+                } else if (typeof result.plainEnglishReason === 'string' && result.plainEnglishReason.trim()) {
+                    state.previousSummary = result.plainEnglishReason.trim();
+                }
+
+                const incomingRank = riskRank(result.riskLevel);
+                let effectiveResult = result;
+
+                // One-way escalation ratchet during live call: never downgrade active Caution/High Risk
+                if (state.source === 'live-mic') {
+                    if (incomingRank < state.highestRiskRank && state.highestRiskResult) {
+                        effectiveResult = {
+                            ...state.highestRiskResult,
+                            confidence: Math.max(state.highestRiskResult.confidence || 0, result.confidence || 0),
+                            detectedLanguage: result.detectedLanguage || state.highestRiskResult.detectedLanguage,
+                            engine: result.engine || state.highestRiskResult.engine,
+                            fallbackReason: result.fallbackReason
+                        };
+                    } else {
+                        state.highestRiskRank = incomingRank;
+                        state.highestRiskResult = result;
+                    }
+                }
+
+                const effectiveRank = riskRank(effectiveResult.riskLevel);
+                state.deepCheckComplete = !isLiveOngoing || effectiveRank > 0;
+                state.finalResult = effectiveResult;
+                state.localRisk = effectiveResult.riskLevel === 'monitoring' ? 'Safe' : effectiveResult.riskLevel;
+
+                if (effectiveResult.engine && effectiveResult.engine.startsWith('gemini-')) {
+                    els.engineBadge.textContent = 'Verified by Gemini 3.5 Flash-Lite';
+                    els.engineBadge.className = 'px-3 py-1 rounded-full bg-blue-100 border border-shield text-sm font-bold text-shield';
+                } else {
+                    const reasonLabel =
+                        effectiveResult.fallbackReason && effectiveResult.fallbackReason.includes('not configured')
+                            ? 'Local Shield Mode (API Key Missing)'
+                            : 'Local Shield Mode (Offline Fallback)';
+                    els.engineBadge.textContent = reasonLabel;
+                    els.engineBadge.className = 'px-3 py-1 rounded-full bg-amber-100 border border-amber-500 text-sm font-bold text-caution';
+                }
+
+                if (!isLiveOngoing) {
+                    els.livePulseDot.classList.remove('listening-pulse');
+                    els.livePulseDot.className =
+                        effectiveRank === 2
+                            ? 'w-4 h-4 rounded-full bg-danger shrink-0'
+                            : effectiveRank === 1
+                                ? 'w-4 h-4 rounded-full bg-caution shrink-0'
+                                : 'w-4 h-4 rounded-full bg-safe shrink-0';
+                    els.deepCheckStatusText.textContent =
+                        effectiveResult.engine && effectiveResult.engine.startsWith('gemini-')
+                            ? 'Call check complete'
+                            : 'Voice check complete (local backup engine)';
+                }
+
+                renderLiveMetricsAndMeter();
+
+                if (effectiveRank >= 1) {
+                    els.safeResultCard.classList.add('hidden');
+                    openInterventionScreen(effectiveResult, false);
+                } else if (!isLiveOngoing) {
+                    // Single-pass or user-ended call with no scam detected -> Safe confirmation
+                    els.safeResultCard.classList.remove('hidden');
+                    els.safeReasonText.textContent = effectiveResult.plainEnglishReason;
+                    els.interventionModal.classList.add('hidden');
+                    els.reopenAlertBtn.classList.add('hidden');
+                }
+            }
+
+            async function runLiveAnalysisPass({ isLiveOngoing = true, force = false } = {}) {
+                const sessionId = state.sessionId;
+                if (!state.active || state.source !== 'live-mic') return;
+                if (state.isAnalyzing) return;
+
+                const now = Date.now();
+                if (isLiveOngoing && !force && now - state.lastAnalysisAtMs < 6000) {
+                    return;
+                }
+
+                state.isAnalyzing = true;
+                state.lastAnalysisAtMs = now;
+                state.speechActivityMs = 0;
+                state.silenceSinceSpeechMs = 0;
+                state.hasUnanalyzedSpeech = false;
+
+                els.engineBadge.textContent = 'Checking with AI...';
+                if (state.alertTriggered) {
+                    els.alertEnginePill.textContent = 'Updating AI check...';
+                }
+
+                try {
+                    let audioBase64 = '';
+                    let mimeType = 'audio/webm';
+
+                    const cumBlob = buildLiveCumulativeBlob();
+                    if (cumBlob && cumBlob.size > 0) {
+                        audioBase64 = await blobToBase64(cumBlob);
+                        mimeType = (cumBlob.type ? cumBlob.type.split(';')[0] : '') || state.recordedMime || 'audio/webm';
+                    } else if (state.pcmChunks.length > 0 && state.audioCtx) {
+                        const merged = flattenPcmChunks(state.pcmChunks);
+                        const downsampled = downsampleTo16k(merged, state.audioCtx.sampleRate);
+                        const capped = downsampled.length > 128000 ? downsampled.slice(0, 128000) : downsampled;
+                        audioBase64 = encodeWavBase64(capped, 16000);
+                        mimeType = 'audio/wav';
+                    }
+
+                    const result = await postAnalyzeRequest({
+                        audioBase64,
+                        mimeType,
+                        transcriptText: '',
+                        isLiveOngoing
+                    });
+
+                    applyAnalysisResult(result, sessionId, isLiveOngoing);
+                } finally {
+                    if (state.sessionId === sessionId) {
+                        state.isAnalyzing = false;
+                    }
+                }
+            }
+
             async function triggerDeepAnalysis(sessionId, explicitAudioPayload) {
                 if (state.sessionId !== sessionId || state.deepCheckTriggered) return;
                 state.deepCheckTriggered = true;
@@ -1709,109 +2016,24 @@
                 } else if (state.demoAudioPayload && state.demoAudioPayload.audioBase64) {
                     audioBase64 = state.demoAudioPayload.audioBase64;
                     mimeType = (state.demoAudioPayload.mimeType || 'audio/mpeg').split(';')[0] || 'audio/mpeg';
-                } else if (state.source === 'live-mic' && (state.mediaRecorder || state.recordedBlobs.length > 0)) {
-                    const recBlob = await finalizeMediaRecorderBlob();
-                    if (recBlob && recBlob.size > 0) {
-                        audioBase64 = await blobToBase64(recBlob);
-                        mimeType = (recBlob.type ? recBlob.type.split(';')[0] : '') || 'audio/webm';
-                    }
-                }
-
-                if (!audioBase64 && state.pcmChunks.length > 0 && state.audioCtx) {
+                } else if (state.pcmChunks.length > 0 && state.audioCtx) {
                     const merged = flattenPcmChunks(state.pcmChunks);
                     const downsampled = downsampleTo16k(merged, state.audioCtx.sampleRate);
-                    // Cap to ~8 seconds (128,000 samples) to stay small & fast
                     const capped = downsampled.length > 128000 ? downsampled.slice(0, 128000) : downsampled;
                     audioBase64 = encodeWavBase64(capped, 16000);
                     mimeType = 'audio/wav';
-                } else if (!audioBase64 && state.recordedBlobs.length > 0) {
-                    const blob = new Blob(state.recordedBlobs, { type: state.recordedMime || 'audio/webm' });
-                    audioBase64 = await blobToBase64(blob);
-                    mimeType = (blob.type ? blob.type.split(';')[0] : '') || 'audio/webm';
                 }
 
                 // Never send browser SpeechRecognition transcripts when raw audio is captured
                 const transcriptText = audioBase64 ? '' : (state.transcript + ' ' + state.interimTranscript).trim();
-                const requestBody = {
+                const result = await postAnalyzeRequest({
                     audioBase64,
                     mimeType,
-                    transcript: transcriptText,
-                    metrics: { ...state.metrics },
-                    source: state.source
-                };
+                    transcriptText,
+                    isLiveOngoing: false
+                });
 
-                let result;
-                try {
-                    const res = await fetch('/api/analyze', {
-                        method: 'POST',
-                        headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify(requestBody)
-                    });
-
-                    if (!res.ok) {
-                        result = buildClientFallbackResult(`Server returned HTTP ${res.status}`);
-                    } else {
-                        const json = await res.json();
-                        if (!json || !json.riskLevel) {
-                            result = buildClientFallbackResult('Invalid server response');
-                        } else {
-                            result = json;
-                        }
-                    }
-                } catch {
-                    result = buildClientFallbackResult('Offline / Static server fallback');
-                }
-
-                if (state.sessionId !== sessionId) return;
-
-                // Safety safeguard: if local speech scanner already caught explicit High Risk Hook phrases
-                // and an external fallback returned lower risk, keep local High Risk protection active
-                const localEval = evaluateLocalRisk();
-                if (
-                    localEval.riskLevel === 'High Risk' &&
-                    result.riskLevel === 'Safe' &&
-                    result.engine === 'local-fallback'
-                ) {
-                    result = buildClientFallbackResult(result.fallbackReason || 'Local safety override');
-                }
-
-                state.deepCheckComplete = true;
-                state.finalResult = result;
-                state.localRisk = result.riskLevel;
-
-                if (result.engine && result.engine.startsWith('gemini-')) {
-                    els.engineBadge.textContent = 'Verified by Gemini 3.5 Flash-Lite';
-                    els.engineBadge.className = 'px-3 py-1 rounded-full bg-blue-100 border border-shield text-sm font-bold text-shield';
-                    els.deepCheckStatusText.textContent = '5-second AI deep voice check complete';
-                } else {
-                    const reasonLabel = result.fallbackReason && result.fallbackReason.includes('not configured')
-                        ? 'Local Shield Mode (API Key Missing)'
-                        : 'Local Shield Mode (Offline Fallback)';
-                    els.engineBadge.textContent = reasonLabel;
-                    els.engineBadge.className = 'px-3 py-1 rounded-full bg-amber-100 border border-amber-500 text-sm font-bold text-caution';
-                    els.deepCheckStatusText.textContent = '5-second voice check complete (local backup engine)';
-                }
-
-                els.livePulseDot.classList.remove('listening-pulse');
-                els.livePulseDot.className =
-                    result.riskLevel === 'High Risk'
-                        ? 'w-4 h-4 rounded-full bg-danger shrink-0'
-                        : result.riskLevel === 'Caution'
-                            ? 'w-4 h-4 rounded-full bg-caution shrink-0'
-                            : 'w-4 h-4 rounded-full bg-safe shrink-0';
-
-                renderLiveMetricsAndMeter();
-
-                if (result.riskLevel === 'Caution' || result.riskLevel === 'High Risk') {
-                    els.safeResultCard.classList.add('hidden');
-                    openInterventionScreen(result, false);
-                } else {
-                    // Confirmed Safe!
-                    els.safeResultCard.classList.remove('hidden');
-                    els.safeReasonText.textContent = result.plainEnglishReason;
-                    els.interventionModal.classList.add('hidden');
-                    els.reopenAlertBtn.classList.add('hidden');
-                }
+                applyAnalysisResult(result, sessionId, false);
             }
 
             // -------------------- SPEECH RECOGNITION (WEB SPEECH API) --------------------
@@ -1947,12 +2169,40 @@
                     processAcousticFrame(rms);
                     renderLiveMetricsAndMeter();
 
-                    // Update countdown (7s for live speakerphone mic, 5s for demos)
-                    const captureWindowMs = state.source === 'live-mic' ? 7000 : 5000;
-                    if (!state.deepCheckTriggered) {
-                        const remainingSec = Math.max(0, Math.ceil((captureWindowMs - state.elapsedMs) / 1000));
+                    if (state.source === 'live-mic' && !state.liveCallEnded) {
+                        const activeSpeechThresh = Math.max(0.014, state.frameTracker.peakActiveRms * 0.22);
+                        if (rms >= activeSpeechThresh) {
+                            state.speechActivityMs += 250;
+                            state.silenceSinceSpeechMs = 0;
+                            if (state.speechActivityMs >= 1000) {
+                                state.hasUnanalyzedSpeech = true;
+                            }
+                        } else if (state.speechActivityMs >= 1500) {
+                            state.silenceSinceSpeechMs += 250;
+                        }
+
+                        els.deepCheckStatusText.textContent = state.isAnalyzing
+                            ? `Listening (${formatElapsedClock(state.elapsedMs)}) — Checking speech...`
+                            : `Listening with you · ${formatElapsedClock(state.elapsedMs)}`;
+
+                        const cooldownOk = Date.now() - state.lastAnalysisAtMs >= 6000;
+                        const enoughNewSpeech = state.speechActivityMs >= 6500;
+                        const naturalPauseAfterSpeech =
+                            state.speechActivityMs >= 2000 && state.silenceSinceSpeechMs >= 1500;
+
+                        if (
+                            !state.isAnalyzing &&
+                            cooldownOk &&
+                            state.allChunks.length > 0 &&
+                            (enoughNewSpeech || naturalPauseAfterSpeech)
+                        ) {
+                            runLiveAnalysisPass({ isLiveOngoing: true, force: false });
+                        }
+                    } else if (state.source !== 'live-mic' && !state.deepCheckTriggered) {
+                        // Single-pass 5s countdown for demos
+                        const remainingSec = Math.max(0, Math.ceil((5000 - state.elapsedMs) / 1000));
                         if (remainingSec > 0) {
-                            els.deepCheckStatusText.textContent = `Listening... AI any-language check in ${remainingSec}s`;
+                            els.deepCheckStatusText.textContent = `Listening... 5s AI voice check in ${remainingSec}s`;
                         } else {
                             triggerDeepAnalysis(sessionId);
                         }
@@ -2069,10 +2319,24 @@
                 state.source = sourceType;
                 state.activeTrapQuestions = [...TRAP_QUESTIONS];
                 state.trapIndex = pickRandomTrapIndex();
+                state.allChunks = [];
+                state.cumulativeBytes = 0;
                 state.pcmChunks = [];
                 state.pendingRmsSamples = [];
                 state.recordedBlobs = [];
                 state.elapsedMs = 0;
+                state.isAnalyzing = false;
+                state.rollingOver = false;
+                state.speechActivityMs = 0;
+                state.silenceSinceSpeechMs = 0;
+                state.hasUnanalyzedSpeech = false;
+                state.lastAnalysisAtMs = 0;
+                state.highestRiskRank = 0;
+                state.highestRiskResult = null;
+                state.previousSummary = '';
+                state.liveCallEnded = false;
+                state.alertTrapDisplayed = false;
+                state.pendingTrapJumpIndex = -1;
                 state.deepCheckTriggered = false;
                 state.deepCheckComplete = false;
                 state.alertTriggered = false;
@@ -2090,16 +2354,25 @@
                 els.safeResultCard.classList.add('hidden');
                 els.reopenAlertBtn.classList.add('hidden');
                 els.interventionModal.classList.add('hidden');
+                els.newTrapQuestionBadge.classList.add('hidden');
                 els.whyFlaggedContent.classList.remove('hidden');
                 els.whyFlaggedToggle.setAttribute('aria-expanded', 'true');
                 els.whyFlaggedChevron.style.transform = 'rotate(180deg)';
                 els.livePulseDot.className = 'w-4 h-4 rounded-full bg-shield listening-pulse shrink-0';
                 els.engineBadge.textContent = 'Local Check Active';
                 els.engineBadge.className = 'px-3 py-1 rounded-full bg-slate-100 border border-slate-300 text-sm font-bold text-ink';
-                els.deepCheckStatusText.textContent =
-                    sourceType === 'live-mic'
-                        ? 'Listening... AI any-language check in 7s'
-                        : 'Listening... 5s AI voice check in 5s';
+
+                if (sourceType === 'live-mic') {
+                    els.deepCheckStatusText.textContent = 'Listening with you · 0:00';
+                    els.liveGroundingLine.classList.remove('hidden');
+                    els.checkNowMonitorBtn.classList.remove('hidden');
+                    els.stopMonitorBtn.textContent = 'End Call Check / Stop Listening';
+                } else {
+                    els.deepCheckStatusText.textContent = 'Listening... 5s AI voice check in 5s';
+                    els.liveGroundingLine.classList.add('hidden');
+                    els.checkNowMonitorBtn.classList.add('hidden');
+                    els.stopMonitorBtn.textContent = 'Stop & Check Another Call';
+                }
 
                 // Reset checklist checkboxes
                 const checkboxes = els.interventionModal.querySelectorAll('input[type="checkbox"]');
@@ -2123,6 +2396,99 @@
                 els.headerStatusChip.textContent = 'Ready';
                 els.headerStatusChip.className = 'px-3.5 py-1.5 rounded-full bg-slate-100 border border-slate-300 text-sm font-bold text-ink';
                 window.scrollTo({ top: 0, behavior: 'smooth' });
+            }
+
+            function startChunkedMediaRecorder(stream, selectedMime, sessionId) {
+                if (typeof MediaRecorder === 'undefined') return;
+                try {
+                    const mr = selectedMime
+                        ? new MediaRecorder(stream, { mimeType: selectedMime })
+                        : new MediaRecorder(stream);
+                    state.recordedMime = ((mr.mimeType || selectedMime || 'audio/webm').split(';')[0]) || 'audio/webm';
+                    mr.ondataavailable = (ev) => {
+                        if (!state.active || state.sessionId !== sessionId) return;
+                        if (ev.data && ev.data.size > 0) {
+                            state.allChunks.push(ev.data);
+                            state.recordedBlobs.push(ev.data);
+                            state.cumulativeBytes += ev.data.size;
+
+                            // 2 MB rollover guard so Vercel payload limit is never hit on long calls
+                            if (state.cumulativeBytes >= 1.9 * 1024 * 1024 && !state.rollingOver) {
+                                rolloverLiveMediaRecorder(stream, selectedMime, sessionId);
+                            }
+                        }
+                    };
+                    mr.start(1000);
+                    state.mediaRecorder = mr;
+                } catch {
+                    // Optional backup only
+                }
+            }
+
+            async function rolloverLiveMediaRecorder(stream, selectedMime, sessionId) {
+                if (!state.active || state.sessionId !== sessionId || state.rollingOver) return;
+                state.rollingOver = true;
+                try {
+                    await finalizeMediaRecorderBlob();
+                    if (!state.active || state.sessionId !== sessionId) return;
+                    if (state.hasUnanalyzedSpeech && !state.isAnalyzing) {
+                        await runLiveAnalysisPass({ isLiveOngoing: true, force: true });
+                    }
+                    if (!state.active || state.sessionId !== sessionId) return;
+                    state.allChunks = [];
+                    state.recordedBlobs = [];
+                    state.cumulativeBytes = 0;
+                    startChunkedMediaRecorder(stream, selectedMime, sessionId);
+                } finally {
+                    if (state.sessionId === sessionId) {
+                        state.rollingOver = false;
+                    }
+                }
+            }
+
+            async function handleEndCallCheck() {
+                if (state.source !== 'live-mic' || state.liveCallEnded || !state.active) {
+                    returnToIdleScreen();
+                    return;
+                }
+
+                const sessionId = state.sessionId;
+                state.liveCallEnded = true;
+                els.alertLiveControls.classList.add('hidden');
+                els.alertLiveControls.classList.remove('flex');
+                els.alertTopBarTitle.textContent = 'Kavach Voice Active Protection';
+                els.checkNowMonitorBtn.classList.add('hidden');
+                els.liveGroundingLine.classList.add('hidden');
+                els.stopMonitorBtn.textContent = 'Check Another Call';
+
+                if (state.analysisIntervalId) {
+                    clearInterval(state.analysisIntervalId);
+                    state.analysisIntervalId = null;
+                }
+
+                await finalizeMediaRecorderBlob();
+                if (state.micStream) {
+                    state.micStream.getTracks().forEach((tr) => tr.stop());
+                    state.micStream = null;
+                }
+
+                const shouldRunFinalPass =
+                    (state.hasUnanalyzedSpeech || state.lastAnalysisAtMs === 0) &&
+                    (state.allChunks.length > 0 || state.pcmChunks.length > 0);
+
+                if (shouldRunFinalPass) {
+                    els.deepCheckStatusText.textContent = 'Running final call check...';
+                    await runLiveAnalysisPass({ isLiveOngoing: false, force: true });
+                } else {
+                    els.livePulseDot.classList.remove('listening-pulse');
+                    els.deepCheckStatusText.textContent = 'Call check ended';
+                    if (state.highestRiskRank === 0 && !state.alertTriggered) {
+                        els.safeResultCard.classList.remove('hidden');
+                        els.safeReasonText.textContent =
+                            state.previousSummary ||
+                            'Voice rhythm and background sound looked natural with no scam pressure detected.';
+                    }
+                }
             }
 
             // -------------------- FLOW 1: LIVE MICROPHONE --------------------
@@ -2166,31 +2532,20 @@
                 const sourceNode = audioCtx.createMediaStreamSource(stream);
                 await attachPcmAndAnalyser(audioCtx, sourceNode, false);
 
-                // Select first cross-browser supported MediaRecorder MIME type
+                // Select first cross-browser supported MediaRecorder MIME type & record continuously
                 if (typeof MediaRecorder !== 'undefined') {
-                    try {
-                        const candidateMimes = [
-                            'audio/webm;codecs=opus',
-                            'audio/webm',
-                            'audio/mp4',
-                            'audio/ogg'
-                        ];
-                        let selectedMime = '';
-                        if (typeof MediaRecorder.isTypeSupported === 'function') {
-                            selectedMime = candidateMimes.find((m) => MediaRecorder.isTypeSupported(m)) || '';
-                        }
-                        const mr = selectedMime
-                            ? new MediaRecorder(stream, { mimeType: selectedMime })
-                            : new MediaRecorder(stream);
-                        state.recordedMime = ((mr.mimeType || selectedMime || 'audio/webm').split(';')[0]) || 'audio/webm';
-                        mr.ondataavailable = (ev) => {
-                            if (ev.data && ev.data.size > 0) state.recordedBlobs.push(ev.data);
-                        };
-                        mr.start(1000);
-                        state.mediaRecorder = mr;
-                    } catch {
-                        // Optional backup only
+                    const candidateMimes = [
+                        'audio/webm;codecs=opus',
+                        'audio/webm',
+                        'audio/mp4',
+                        'audio/ogg'
+                    ];
+                    let selectedMime = '';
+                    if (typeof MediaRecorder.isTypeSupported === 'function') {
+                        selectedMime = candidateMimes.find((m) => MediaRecorder.isTypeSupported(m)) || '';
                     }
+                    state.selectedRecorderMime = selectedMime;
+                    startChunkedMediaRecorder(stream, selectedMime, sessionId);
                 }
 
                 els.speechEngineStatus.textContent = 'All Languages Active';
@@ -2512,8 +2867,17 @@
 
             els.rotateTrapBtn.addEventListener('click', rotateTrapQuestion);
             els.alertSwitchTrapBtn.addEventListener('click', rotateTrapQuestion);
+            els.newTrapQuestionBadge.addEventListener('click', rotateTrapQuestion);
 
-            els.stopMonitorBtn.addEventListener('click', returnToIdleScreen);
+            els.checkNowMonitorBtn.addEventListener('click', () => {
+                runLiveAnalysisPass({ isLiveOngoing: true, force: true });
+            });
+            els.alertCheckNowBtn.addEventListener('click', () => {
+                runLiveAnalysisPass({ isLiveOngoing: true, force: true });
+            });
+            els.alertEndCallBtn.addEventListener('click', handleEndCallCheck);
+
+            els.stopMonitorBtn.addEventListener('click', handleEndCallCheck);
             els.safeResetBtn.addEventListener('click', returnToIdleScreen);
             els.alertResetBtn.addEventListener('click', returnToIdleScreen);
 

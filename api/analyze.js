@@ -223,9 +223,10 @@ function runLocalFallback(payload, fallbackReason) {
     acousticScore += energyFlatnessPct >= 75 ? 16 : 10;
   }
 
+  const isLiveOngoing = Boolean(payload.isLiveOngoing);
   const totalScore = Math.min(99, hookScore + acousticScore);
 
-  let riskLevel = 'Safe';
+  let riskLevel = isLiveOngoing ? 'monitoring' : 'Safe';
   if (
     totalScore >= 58 ||
     (detectedHookTactics.length >= 2 && acousticFlags.length >= 1) ||
@@ -242,6 +243,8 @@ function runLocalFallback(payload, fallbackReason) {
     confidence = Math.min(97, Math.max(82, 70 + Math.round(totalScore * 0.28)));
   } else if (riskLevel === 'Caution') {
     confidence = Math.min(84, Math.max(66, 55 + Math.round(totalScore * 0.4)));
+  } else if (riskLevel === 'monitoring') {
+    confidence = 75;
   } else {
     confidence = Math.min(94, Math.max(76, 92 - totalScore));
   }
@@ -249,8 +252,9 @@ function runLocalFallback(payload, fallbackReason) {
   const role = detectCallerRole(transcript);
   const roleProfile = ROLE_PROFILES[role];
 
-  let plainEnglishReason =
-    'Voice rhythm and background sound look natural, with no urgent money or secrecy phrases heard.';
+  let plainEnglishReason = isLiveOngoing
+    ? 'Listening to the call — no scam pressure or synthetic voice gaps detected yet.'
+    : 'Voice rhythm and background sound look natural, with no urgent money or secrecy phrases heard.';
 
   if (riskLevel === 'High Risk') {
     if (role === 'hospital') {
@@ -287,12 +291,14 @@ function runLocalFallback(payload, fallbackReason) {
     confidence,
     detectedLanguage: 'Auto-detect unavailable (offline)',
     plainEnglishReason,
+    verbatimHookQuotes: [],
     detectedHookTactics,
     acousticFlags,
     recommendedTrapQuestion: roleProfile.trapQuestions[0],
     trapQuestions: roleProfile.trapQuestions,
     trapQuestionHint: roleProfile.trapQuestionHint,
     calmSteps: roleProfile.calmSteps,
+    runningSummary: plainEnglishReason,
     engine: 'local-fallback',
     fallbackReason
   };
@@ -302,51 +308,56 @@ function buildGeminiPrompt(payload) {
   const metrics = payload.metrics || {};
   const transcript = String(payload.transcript || '').trim();
   const source = String(payload.source || 'live-mic');
+  const isLiveOngoing = Boolean(payload.isLiveOngoing);
+  const previousSummary = String(payload.previousSummary || '').trim();
+  const highestRiskSeen = String(payload.highestRiskSeen || '').trim();
 
   return [
-    'You are Fraud Shield: Kavach Voice, protecting elderly users worldwide and across India from Stage 02 "The Hook" emergency, impersonation, and AI voice-cloning scams.',
-    'UNIVERSAL ANY-LANGUAGE AUDIO ANALYSIS:',
-    '- Listen directly to the attached raw audio in ANY spoken language, accent, regional dialect, or code-switched mix (including Kannada, Tamil, Telugu, Hindi, Hinglish, Marathi, Bengali, English, or any other language worldwide) without requiring prior language settings.',
-    '- Auto-detect the spoken language(s) and report it in detectedLanguage (e.g., "Kannada", "Tamil", "Telugu", "Hindi", "Hinglish", "Marathi", "Bengali", "English", or "Hindi + English").',
-    '- ALL user-facing JSON output fields (plainEnglishReason, detectedHookTactics, acousticFlags, recommendedTrapQuestion, trapQuestions, trapQuestionHint, calmSteps) MUST be written in clear, simple, plain English.',
+    'You are Fraud Shield: Kavach Voice, protecting panicked elderly users worldwide and across India from Stage 02 "The Hook" emergency, impersonation, and AI voice-cloning scams.',
+    '',
+    'WHOLE-CALL MULTILINGUAL AUDIO ANALYSIS:',
+    '- Listen to the ENTIRE cumulative audio clip from start to finish in ANY spoken language, accent, regional dialect, or code-switched mix (Kannada, Tamil, Telugu, Hindi, Hinglish, Marathi, Bengali, English, etc.) without relying on browser speech-to-text.',
+    '- Auto-detect the spoken language(s) in detectedLanguage (e.g., "Kannada", "Tamil", "Hinglish", "Hindi", "English").',
+    '- Write ALL user-facing JSON fields in clear, calm, plain English.',
     '',
     'TWO-SPEAKER SEPARATION RULE:',
-    '- The audio may contain a two-way phone call between a Caller and a Recipient.',
-    '- Evaluate ONLY the Caller\'s behavior, claimed identity, voice, and manipulation tactics. Do NOT penalize or score the Recipient\'s shock, confusion, or worried questions as scam indicators.',
+    '- The audio may be a two-way phone call between a Caller and a Recipient.',
+    '- NEVER penalize or misread the Recipient\'s panic, crying, gasping, or confusion as scammer urgency.',
+    '- Evaluate ONLY the Caller\'s claimed identity, story, situational pressure constraints (forced urgency, secrecy/isolation, emotional blackmail, authority threat, payment/card/UPI/OTP extraction), and vocal anomalies.',
     '',
-    'CRITICAL PERSONA & SCENARIO RULES:',
-    '- NEVER assume the Caller is always a cloned relative. Identify WHO the Caller actually claims to be (for example: hospital worker/doctor/nurse calling about an accident or surgery, digital arrest/police/CBI/customs officer, parcel/courier scammer, bank/UPI/KYC freeze agent, or a family relative themselves).',
-    '- In plainEnglishReason, write 1-2 short, calm, non-technical sentences clearly stating WHO the caller claims to be, what emergency/threat/story they claim (translated into plain English if spoken in another language), and what money/action they are demanding.',
-    '',
-    'Look specifically for TWO categories of Caller scam evidence:',
-    '1. Vocal cloning & synthetic artifacts: abnormally dead digital silence floor between words, abrupt AI chunk-generation pauses (>500ms gaps), flat monotonic loudness/prosody despite claimed emotional emergency, or synthetic vocoder sound.',
-    '2. Stage 02 "The Hook" psychological coercion by the Caller: fake relative emergency, hospital/accident/surgery scam, digital arrest/police/customs threat, parcel/courier scam, bank/KYC freeze, urgency, secrecy ("don\'t tell anyone", "keep it secret"), isolation ("stay on the line"), or immediate money/UPI/deposit demands.',
-    '',
-    'Verification Questions & Calm Steps Rules:',
-    '- Provide recommendedTrapQuestion (the #1 best verification question) AND trapQuestions (an array of exactly 3 distinct, un-fumbleable verification questions matched STRICTLY to the Caller\'s claimed role), plus a short plain-English trapQuestionHint:',
-    '  * If hospital/medical caller: ask verifiable patient/hospital details a scammer cannot guess (full legal name & DOB on admission record, exact hospital branch & treating doctor, official listed landline & admission ID). Do NOT ask family-memory questions for a hospital caller.',
-    '  * If police/customs/bank/courier caller: ask official badge/employee ID, exact branch/station address, and official case/reference number.',
-    '  * If family/relative caller ONLY: ask personal shared family memory questions.',
-    '- Provide calmSteps: an array of exactly 3 { title, detail } objects tailored specifically to the detected scenario.',
-    '- Flag "High Risk" if the Caller uses Stage 02 Hook manipulation tactics in any language OR exhibits strong AI voice-cloning artifacts.',
-    '- If this sounds like a calm, normal conversation without panic, secrecy, payment demands, or synthetic silence/pause anomalies, return riskLevel "Safe".',
+    'CRITICAL PERSONA & LIVE-CALL RULES:',
+    '- NEVER assume the Caller is always a cloned relative. Identify WHO the Caller actually claims to be (hospital worker/doctor, police/customs/digital arrest officer, parcel/courier agent, bank/KYC staff, or a relative).',
+    isLiveOngoing
+      ? '- THIS IS AN ONGOING LIVE CALL (isLiveOngoing: true). If only normal greetings or setup have happened so far with no threat, urgency, or payment/data extraction yet, return riskLevel "monitoring" and do NOT guess an early verdict or declare "Safe".'
+      : '- THIS IS A COMPLETE / FINAL ANALYSIS (isLiveOngoing: false). Return "Safe", "Caution", or "High Risk".',
+    '- plainEnglishReason: 1-2 short, crystal-clear sentences naming who the caller claims to be, who they claim is in danger, and the exact demand.',
+    '- verbatimHookQuotes: array of exact short quotes of panic, urgency, impersonation, or payment/card/OTP demands spoken by the Caller (include brief English translation in parentheses if non-English).',
+    '- recommendedTrapQuestion + trapQuestions (3 un-fumbleable verification questions matched strictly to the Caller\'s role and exact claim) + trapQuestionHint (1 calm sentence explaining why this exposes the caller).',
+    '- calmSteps: 3 short, direct { title, detail } de-escalation steps tailored specifically to the active constraints of this call (e.g., countering "don\'t hang up", protecting card/OTP details, verifying via saved number or official hospital/1930 helpline).',
+    '- runningSummary: concise 1-2 sentence factual state summary for long-call continuity.',
     '- Ensure confidence is an integer from 0 to 100.',
     '',
     `Source: ${source}`,
-    transcript ? `Optional Context Transcript: "${transcript}"` : 'Transcript: (Analyze raw audio directly across any spoken language)',
-    'Measured Web Audio Telemetry (250ms windows):',
-    `- Digital Silence Floor (% of pause frames near digital zero): ${Number(metrics.silenceFloorPct || 0)}%`,
-    `- Unnatural AI Pause Gaps detected: ${Number(metrics.unnaturalPauseCount || 0)} (longest gap: ${Number(metrics.maxPauseGapMs || 0)} ms)`,
+    `Live Ongoing: ${isLiveOngoing ? 'true' : 'false'}`,
+    previousSummary ? `Previous Call Summary: "${previousSummary}"` : '',
+    highestRiskSeen ? `Highest Risk Seen So Far: ${highestRiskSeen}` : '',
+    transcript ? `Context Note: "${transcript}"` : 'Audio Source: Analyze raw audio directly.',
+    'Measured Web Audio Telemetry:',
+    `- Digital Silence Floor: ${Number(metrics.silenceFloorPct || 0)}%`,
+    `- Unnatural AI Pause Gaps: ${Number(metrics.unnaturalPauseCount || 0)} (longest: ${Number(metrics.maxPauseGapMs || 0)} ms)`,
     `- Vocal Energy Flatness: ${Number(metrics.energyFlatnessPct || 0)}%`,
     `- Clip Duration: ${Number(metrics.durationSec || 7)} seconds`,
     '',
     'Return valid JSON matching the requested schema.'
-  ].join('\n');
+  ].filter(Boolean).join('\n');
 }
 
 function sanitizeGeminiResult(parsed, payload) {
-  const validLevels = ['Safe', 'Caution', 'High Risk'];
-  const riskLevel = validLevels.includes(parsed.riskLevel) ? parsed.riskLevel : 'Caution';
+  const validLevels = ['monitoring', 'Safe', 'Caution', 'High Risk'];
+  let riskLevel = validLevels.includes(parsed.riskLevel) ? parsed.riskLevel : 'Caution';
+  if (!payload.isLiveOngoing && riskLevel === 'monitoring') {
+    riskLevel = 'Safe';
+  }
   const confidenceNum = Number(parsed.confidence);
   const confidence = Number.isFinite(confidenceNum)
     ? Math.max(0, Math.min(100, Math.round(confidenceNum)))
@@ -359,6 +370,10 @@ function sanitizeGeminiResult(parsed, payload) {
 
   const detectedHookTactics = Array.isArray(parsed.detectedHookTactics)
     ? parsed.detectedHookTactics.map((item) => String(item).trim()).filter(Boolean).slice(0, 8)
+    : [];
+
+  const verbatimHookQuotes = Array.isArray(parsed.verbatimHookQuotes)
+    ? parsed.verbatimHookQuotes.map((item) => String(item).trim()).filter(Boolean).slice(0, 6)
     : [];
 
   const acousticFlags = Array.isArray(parsed.acousticFlags)
@@ -410,17 +425,24 @@ function sanitizeGeminiResult(parsed, payload) {
       ? parsed.trapQuestionHint.trim()
       : fallbackProfile.trapQuestionHint;
 
+  const runningSummary =
+    typeof parsed.runningSummary === 'string' && parsed.runningSummary.trim()
+      ? parsed.runningSummary.trim()
+      : plainEnglishReason;
+
   return {
     riskLevel,
     confidence,
     detectedLanguage,
     plainEnglishReason,
+    verbatimHookQuotes,
     detectedHookTactics,
     acousticFlags,
     recommendedTrapQuestion,
     trapQuestions,
     trapQuestionHint,
     calmSteps,
+    runningSummary,
     engine: 'gemini-3.5-flash-lite',
     fallbackReason: null
   };
@@ -492,10 +514,14 @@ module.exports = async (req, res) => {
           responseSchema: {
             type: 'OBJECT',
             properties: {
-              riskLevel: { type: 'STRING', enum: ['Safe', 'Caution', 'High Risk'] },
+              riskLevel: { type: 'STRING', enum: ['monitoring', 'Safe', 'Caution', 'High Risk'] },
               confidence: { type: 'INTEGER' },
               detectedLanguage: { type: 'STRING' },
               plainEnglishReason: { type: 'STRING' },
+              verbatimHookQuotes: {
+                type: 'ARRAY',
+                items: { type: 'STRING' }
+              },
               detectedHookTactics: {
                 type: 'ARRAY',
                 items: { type: 'STRING' }
@@ -520,19 +546,22 @@ module.exports = async (req, res) => {
                   },
                   required: ['title', 'detail']
                 }
-              }
+              },
+              runningSummary: { type: 'STRING' }
             },
             required: [
               'riskLevel',
               'confidence',
               'detectedLanguage',
               'plainEnglishReason',
+              'verbatimHookQuotes',
               'detectedHookTactics',
               'acousticFlags',
               'recommendedTrapQuestion',
               'trapQuestions',
               'trapQuestionHint',
-              'calmSteps'
+              'calmSteps',
+              'runningSummary'
             ]
           }
         }
