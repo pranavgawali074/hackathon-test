@@ -430,18 +430,18 @@
                 </div>
             </div>
 
-            <!-- Live Words Heard & Hook Scanner -->
+            <!-- Live Voice & Language Check -->
             <div class="rounded-3xl bg-white border-2 border-slate-300 p-5 space-y-3">
                 <div class="flex items-center justify-between gap-2 flex-wrap">
-                    <h3 class="font-display text-xl font-bold text-ink">Words Heard &amp; Panic Phrases</h3>
-                    <span id="speechEngineStatus" class="text-sm font-bold text-muted">Listening for speech</span>
+                    <h3 class="font-display text-xl font-bold text-ink">Live Voice &amp; Language Check</h3>
+                    <span id="speechEngineStatus" class="text-sm font-bold text-muted">All Languages Active</span>
                 </div>
 
                 <div id="hookChipsContainer" class="hidden flex-wrap gap-2"></div>
 
                 <div id="transcriptBox"
                     class="rounded-2xl bg-slate-50 border border-slate-300 p-4 min-h-[84px] text-lg leading-relaxed text-ink">
-                    Waiting for caller to speak...
+                    Analyzing voice patterns &amp; speech across all languages...
                 </div>
             </div>
 
@@ -590,10 +590,16 @@
 
                     <div id="whyFlaggedContent" class="border-t-2 border-slate-200 p-5 space-y-4 bg-slate-50">
                         <div class="flex items-center justify-between gap-2 flex-wrap">
-                            <span id="drawerEngineTag"
-                                class="px-3 py-1 rounded-lg bg-blue-100 text-shield font-bold text-sm">
-                                Local Engine
-                            </span>
+                            <div class="flex items-center gap-2 flex-wrap">
+                                <span id="drawerEngineTag"
+                                    class="px-3 py-1 rounded-lg bg-blue-100 text-shield font-bold text-sm">
+                                    Local Engine
+                                </span>
+                                <span id="drawerLanguageBadge"
+                                    class="hidden px-3 py-1 rounded-lg bg-slate-200 text-ink font-bold text-sm">
+                                    Language: --
+                                </span>
+                            </div>
                             <span id="drawerConfidence" class="text-base font-bold text-ink">
                                 Confidence: --%
                             </span>
@@ -671,6 +677,7 @@
 
             const ROLE_PROFILES = {
                 hospital: {
+                    trapQuestionHint: 'A real hospital desk can immediately confirm patient chart details and official reception landlines.',
                     trapQuestions: [
                         'Ask them: What is my relative\'s full legal name and date of birth on your admission record?',
                         'Ask them: Which exact hospital name, branch, and treating doctor is handling the case so I can call reception directly?',
@@ -692,6 +699,7 @@
                     ]
                 },
                 authority: {
+                    trapQuestionHint: 'Real police, customs, and bank staff never fear independent verification via official public helplines.',
                     trapQuestions: [
                         'Ask them: What is your full name, official badge or employee ID, and exact station or branch address?',
                         'Ask them: What is the official case, FIR, or bank reference number so I can verify on the public helpline?',
@@ -713,6 +721,7 @@
                     ]
                 },
                 family: {
+                    trapQuestionHint: 'A real family member knows shared household memories; an AI clone or scammer will dodge or rush you.',
                     trapQuestions: [
                         'Ask them: What did we eat together last Sunday?',
                         'Ask them: What is our family nickname for your cousin?',
@@ -730,6 +739,28 @@
                         {
                             title: '3. Call your relative back on their saved number.',
                             detail: 'Dial the number saved in your phone contacts, not the caller\'s number.'
+                        }
+                    ]
+                },
+                general: {
+                    trapQuestionHint: 'Scammers and AI voice bots stall or push harder for money when asked to verify independent details.',
+                    trapQuestions: [
+                        'Ask them: What is your full name, exact organization or relationship, and a detail only the real caller would know?',
+                        'Ask them: Which official branch, hospital desk, or saved family contact can confirm this when I call back independently?',
+                        'Ask them: Why are you rushing me instead of letting me hang up and verify on my own saved number?'
+                    ],
+                    calmSteps: [
+                        {
+                            title: '1. Do NOT transfer money or share OTPs.',
+                            detail: 'Never open UPI, GPay, PhonePe, Paytm, or approve any payment while rushed.'
+                        },
+                        {
+                            title: '2. Hang up immediately.',
+                            detail: 'Ignore pressure in any language to stay on the line or keep the call secret.'
+                        },
+                        {
+                            title: '3. Verify independently on a saved or official number.',
+                            detail: 'Call your family member or the official organization directly before taking any action.'
                         }
                     ]
                 }
@@ -818,6 +849,7 @@
                 alertPlainReason: document.getElementById('alertPlainReason'),
                 alertSwitchTrapBtn: document.getElementById('alertSwitchTrapBtn'),
                 alertTrapQuestionText: document.getElementById('alertTrapQuestionText'),
+                alertTrapQuestionHelper: document.getElementById('alertTrapQuestionHelper'),
                 calmStepsList: document.getElementById('calmStepsList'),
                 whatsappAlertLink: document.getElementById('whatsappAlertLink'),
                 whyFlaggedToggle: document.getElementById('whyFlaggedToggle'),
@@ -825,6 +857,7 @@
                 whyFlaggedContent: document.getElementById('whyFlaggedContent'),
                 whyFlaggedSummary: document.getElementById('whyFlaggedSummary'),
                 drawerEngineTag: document.getElementById('drawerEngineTag'),
+                drawerLanguageBadge: document.getElementById('drawerLanguageBadge'),
                 drawerConfidence: document.getElementById('drawerConfidence'),
                 drawerSilenceMetric: document.getElementById('drawerSilenceMetric'),
                 drawerPauseMetric: document.getElementById('drawerPauseMetric'),
@@ -961,7 +994,15 @@
             }
 
             function formatHighlightedTranscript(text) {
-                if (!text || !text.trim()) return 'Waiting for caller to speak...';
+                if (!text || !text.trim()) {
+                    if (state.finalResult && state.finalResult.plainEnglishReason) {
+                        const langPrefix = state.finalResult.detectedLanguage
+                            ? `[${escapeHtml(state.finalResult.detectedLanguage)}] `
+                            : '';
+                        return `${langPrefix}${escapeHtml(state.finalResult.plainEnglishReason)}`;
+                    }
+                    return 'Analyzing voice patterns & speech across all languages...';
+                }
                 let escaped = escapeHtml(text);
                 const combinedRegex = /\b(accident|hospital|police|(?:don't|do not)\s+tell\s+(?:anyone|anybody|mom|dad|family)|keep\s+(?:it|this)\s+(?:a\s+)?secret|stay\s+on\s+the\s+line|don't\s+hang\s+up|do\s+not\s+hang\s+up|upi|gpay|phonepe|paytm|send\s+money(?:\s+right\s+now)?|transfer\s+money(?:\s+now)?|pay\s+right\s+now|urgent|immediately|right\s+now|emergency)\b/gi;
                 return escaped.replace(combinedRegex, '<span class="hook-highlight">$1</span>');
@@ -1218,13 +1259,15 @@
                 if (
                     totalScore >= 58 ||
                     (hookScan.caughtLabels.length >= 2 && acousticFlags.length >= 1) ||
-                    hookScan.caughtLabels.length >= 3
+                    hookScan.caughtLabels.length >= 3 ||
+                    (acousticFlags.length >= 2 && m.silenceFloorPct >= 75 && m.unnaturalPauseCount >= 2)
                 ) {
                     risk = 'High Risk';
                 } else if (
                     totalScore >= 28 ||
                     hookScan.caughtLabels.length >= 1 ||
-                    acousticFlags.length >= 2
+                    acousticFlags.length >= 2 ||
+                    acousticScore >= 24
                 ) {
                     risk = 'Caution';
                 }
@@ -1254,11 +1297,13 @@
 
                 const combinedText = (state.transcript + ' ' + state.interimTranscript).trim();
                 const lowerText = combinedText.toLowerCase();
-                let role = 'family';
+                let role = 'general';
                 if (/\b(hospital|doctor|nurse|clinic|icu|surgery|surgeon|operation|admission|ward|insurance|medical|ambulance)\b/i.test(lowerText)) {
                     role = 'hospital';
                 } else if (/\b(police|cbi|customs|arrest|warrant|courier|parcel|bank|rbi|kyc|account|station|cyber\s*crime)\b/i.test(lowerText)) {
                     role = 'authority';
+                } else if (/\b(mom|dad|papa|mummy|ma|son|daughter|brother|sister|cousin|uncle|aunt|beta|family)\b/i.test(lowerText)) {
+                    role = 'family';
                 }
                 const roleProfile = ROLE_PROFILES[role];
 
@@ -1297,6 +1342,7 @@
                 return {
                     riskLevel,
                     confidence,
+                    detectedLanguage: 'Auto-detect unavailable (offline)',
                     plainEnglishReason,
                     detectedHookTactics: evalRes.hookScan.caughtLabels.map((lbl, idx) => {
                         const tactic = evalRes.hookScan.tactics[idx] || 'Hook Pressure';
@@ -1305,6 +1351,7 @@
                     acousticFlags: evalRes.acousticFlags,
                     recommendedTrapQuestion: roleProfile.trapQuestions[0],
                     trapQuestions: roleProfile.trapQuestions,
+                    trapQuestionHint: roleProfile.trapQuestionHint,
                     calmSteps: roleProfile.calmSteps,
                     engine: 'local-fallback',
                     fallbackReason
@@ -1433,6 +1480,13 @@
                     els.drawerEngineTag.className = 'px-3 py-1 rounded-lg bg-amber-100 text-caution font-bold text-sm';
                 }
 
+                if (result.detectedLanguage && String(result.detectedLanguage).trim()) {
+                    els.drawerLanguageBadge.textContent = `Language: ${result.detectedLanguage}`;
+                    els.drawerLanguageBadge.classList.remove('hidden');
+                } else {
+                    els.drawerLanguageBadge.classList.add('hidden');
+                }
+
                 els.drawerSilenceMetric.textContent = `${m.silenceFloorPct}%`;
                 els.drawerPauseMetric.textContent = `${m.unnaturalPauseCount} gaps (${m.maxPauseGapMs} ms)`;
                 els.drawerFlatMetric.textContent = `${m.energyFlatnessPct}%`;
@@ -1540,6 +1594,13 @@
                     els.alertTrapQuestionText.textContent = currentPool[state.trapIndex % currentPool.length];
                 }
 
+                if (result.trapQuestionHint && String(result.trapQuestionHint).trim()) {
+                    els.alertTrapQuestionHelper.textContent = result.trapQuestionHint.trim();
+                } else {
+                    els.alertTrapQuestionHelper.textContent =
+                        'A scammer cannot verify real details on the spot. If they dodge the question or keep rushing you, hang up.';
+                }
+
                 renderCalmSteps(result.calmSteps);
 
                 // Build prefilled WhatsApp Urgent Check-In message
@@ -1604,12 +1665,38 @@
                 requestAnimationFrame(() => drawWaveformLoop(sessionId));
             }
 
-            // -------------------- SPEED LAYER 3: 5-SECOND GEMINI API CALL --------------------
+            function finalizeMediaRecorderBlob() {
+                return new Promise((resolve) => {
+                    const mr = state.mediaRecorder;
+                    if (!mr || mr.state === 'inactive') {
+                        if (state.recordedBlobs.length > 0) {
+                            resolve(new Blob(state.recordedBlobs, { type: state.recordedMime || 'audio/webm' }));
+                        } else {
+                            resolve(null);
+                        }
+                        return;
+                    }
+                    mr.onstop = () => {
+                        if (state.recordedBlobs.length > 0) {
+                            resolve(new Blob(state.recordedBlobs, { type: state.recordedMime || 'audio/webm' }));
+                        } else {
+                            resolve(null);
+                        }
+                    };
+                    try {
+                        mr.stop();
+                    } catch {
+                        resolve(null);
+                    }
+                });
+            }
+
+            // -------------------- SPEED LAYER 3: GEMINI MULTIMODAL API CALL --------------------
             async function triggerDeepAnalysis(sessionId, explicitAudioPayload) {
                 if (state.sessionId !== sessionId || state.deepCheckTriggered) return;
                 state.deepCheckTriggered = true;
 
-                els.deepCheckStatusText.textContent = 'Running 5-second Gemini AI deep voice check...';
+                els.deepCheckStatusText.textContent = 'Running Gemini AI any-language voice check...';
                 els.engineBadge.textContent = 'Checking with AI...';
                 els.alertEnginePill.textContent = 'Checking with Gemini AI...';
 
@@ -1618,24 +1705,33 @@
 
                 if (explicitAudioPayload && explicitAudioPayload.audioBase64) {
                     audioBase64 = explicitAudioPayload.audioBase64;
-                    mimeType = explicitAudioPayload.mimeType || 'audio/wav';
+                    mimeType = (explicitAudioPayload.mimeType || 'audio/wav').split(';')[0] || 'audio/wav';
                 } else if (state.demoAudioPayload && state.demoAudioPayload.audioBase64) {
                     audioBase64 = state.demoAudioPayload.audioBase64;
-                    mimeType = state.demoAudioPayload.mimeType || 'audio/mpeg';
-                } else if (state.pcmChunks.length > 0 && state.audioCtx) {
+                    mimeType = (state.demoAudioPayload.mimeType || 'audio/mpeg').split(';')[0] || 'audio/mpeg';
+                } else if (state.source === 'live-mic' && (state.mediaRecorder || state.recordedBlobs.length > 0)) {
+                    const recBlob = await finalizeMediaRecorderBlob();
+                    if (recBlob && recBlob.size > 0) {
+                        audioBase64 = await blobToBase64(recBlob);
+                        mimeType = (recBlob.type ? recBlob.type.split(';')[0] : '') || 'audio/webm';
+                    }
+                }
+
+                if (!audioBase64 && state.pcmChunks.length > 0 && state.audioCtx) {
                     const merged = flattenPcmChunks(state.pcmChunks);
                     const downsampled = downsampleTo16k(merged, state.audioCtx.sampleRate);
                     // Cap to ~8 seconds (128,000 samples) to stay small & fast
                     const capped = downsampled.length > 128000 ? downsampled.slice(0, 128000) : downsampled;
                     audioBase64 = encodeWavBase64(capped, 16000);
                     mimeType = 'audio/wav';
-                } else if (state.recordedBlobs.length > 0) {
+                } else if (!audioBase64 && state.recordedBlobs.length > 0) {
                     const blob = new Blob(state.recordedBlobs, { type: state.recordedMime || 'audio/webm' });
                     audioBase64 = await blobToBase64(blob);
-                    mimeType = state.recordedMime || 'audio/webm';
+                    mimeType = (blob.type ? blob.type.split(';')[0] : '') || 'audio/webm';
                 }
 
-                const transcriptText = (state.transcript + ' ' + state.interimTranscript).trim();
+                // Never send browser SpeechRecognition transcripts when raw audio is captured
+                const transcriptText = audioBase64 ? '' : (state.transcript + ' ' + state.interimTranscript).trim();
                 const requestBody = {
                     audioBase64,
                     mimeType,
@@ -1851,11 +1947,12 @@
                     processAcousticFrame(rms);
                     renderLiveMetricsAndMeter();
 
-                    // Update 5-second countdown
+                    // Update countdown (7s for live speakerphone mic, 5s for demos)
+                    const captureWindowMs = state.source === 'live-mic' ? 7000 : 5000;
                     if (!state.deepCheckTriggered) {
-                        const remainingSec = Math.max(0, Math.ceil((5000 - state.elapsedMs) / 1000));
+                        const remainingSec = Math.max(0, Math.ceil((captureWindowMs - state.elapsedMs) / 1000));
                         if (remainingSec > 0) {
-                            els.deepCheckStatusText.textContent = `Listening... 5s AI voice check in ${remainingSec}s`;
+                            els.deepCheckStatusText.textContent = `Listening... AI any-language check in ${remainingSec}s`;
                         } else {
                             triggerDeepAnalysis(sessionId);
                         }
@@ -1999,7 +2096,10 @@
                 els.livePulseDot.className = 'w-4 h-4 rounded-full bg-shield listening-pulse shrink-0';
                 els.engineBadge.textContent = 'Local Check Active';
                 els.engineBadge.className = 'px-3 py-1 rounded-full bg-slate-100 border border-slate-300 text-sm font-bold text-ink';
-                els.deepCheckStatusText.textContent = 'Listening... 5s AI voice check in 5s';
+                els.deepCheckStatusText.textContent =
+                    sourceType === 'live-mic'
+                        ? 'Listening... AI any-language check in 7s'
+                        : 'Listening... 5s AI voice check in 5s';
 
                 // Reset checklist checkboxes
                 const checkboxes = els.interventionModal.querySelectorAll('input[type="checkbox"]');
@@ -2066,11 +2166,23 @@
                 const sourceNode = audioCtx.createMediaStreamSource(stream);
                 await attachPcmAndAnalyser(audioCtx, sourceNode, false);
 
-                // Also record MediaRecorder backup in case AudioWorklet is unavailable
+                // Select first cross-browser supported MediaRecorder MIME type
                 if (typeof MediaRecorder !== 'undefined') {
                     try {
-                        const mr = new MediaRecorder(stream);
-                        state.recordedMime = mr.mimeType || 'audio/webm';
+                        const candidateMimes = [
+                            'audio/webm;codecs=opus',
+                            'audio/webm',
+                            'audio/mp4',
+                            'audio/ogg'
+                        ];
+                        let selectedMime = '';
+                        if (typeof MediaRecorder.isTypeSupported === 'function') {
+                            selectedMime = candidateMimes.find((m) => MediaRecorder.isTypeSupported(m)) || '';
+                        }
+                        const mr = selectedMime
+                            ? new MediaRecorder(stream, { mimeType: selectedMime })
+                            : new MediaRecorder(stream);
+                        state.recordedMime = ((mr.mimeType || selectedMime || 'audio/webm').split(';')[0]) || 'audio/webm';
                         mr.ondataavailable = (ev) => {
                             if (ev.data && ev.data.size > 0) state.recordedBlobs.push(ev.data);
                         };
@@ -2081,7 +2193,7 @@
                     }
                 }
 
-                startSpeechRecognition(sessionId);
+                els.speechEngineStatus.textContent = 'All Languages Active';
                 start250msMonitorLoops(sessionId);
             }
 

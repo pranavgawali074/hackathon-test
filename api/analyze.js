@@ -17,6 +17,7 @@ const HOOK_RULES = [
 
 const ROLE_PROFILES = {
   hospital: {
+    trapQuestionHint: 'A real hospital desk can immediately confirm patient chart details and official reception landlines.',
     trapQuestions: [
       'Ask them: What is my relative\'s full legal name and date of birth on your admission record?',
       'Ask them: Which exact hospital name, branch, and treating doctor is handling the case so I can call reception directly?',
@@ -38,6 +39,7 @@ const ROLE_PROFILES = {
     ]
   },
   authority: {
+    trapQuestionHint: 'Real police, customs, and bank staff never fear independent verification via official public helplines.',
     trapQuestions: [
       'Ask them: What is your full name, official badge or employee ID, and exact station or branch address?',
       'Ask them: What is the official case, FIR, or bank reference number so I can verify on the public helpline?',
@@ -59,6 +61,7 @@ const ROLE_PROFILES = {
     ]
   },
   family: {
+    trapQuestionHint: 'A real family member knows shared household memories; an AI clone or scammer will dodge or rush you.',
     trapQuestions: [
       'Ask them: What did we eat together last Sunday?',
       'Ask them: What is our family nickname for your cousin?',
@@ -76,6 +79,28 @@ const ROLE_PROFILES = {
       {
         title: '3. Call your relative back on their saved number.',
         detail: 'Dial the number saved in your phone contacts, not the caller\'s number.'
+      }
+    ]
+  },
+  general: {
+    trapQuestionHint: 'Scammers and AI voice bots stall or push harder for money when asked to verify independent details.',
+    trapQuestions: [
+      'Ask them: What is your full name, exact organization or relationship, and a detail only the real caller would know?',
+      'Ask them: Which official branch, hospital desk, or saved family contact can confirm this when I call back independently?',
+      'Ask them: Why are you rushing me instead of letting me hang up and verify on my own saved number?'
+    ],
+    calmSteps: [
+      {
+        title: '1. Do NOT transfer money or share OTPs.',
+        detail: 'Never open UPI, GPay, PhonePe, Paytm, or approve any payment while rushed.'
+      },
+      {
+        title: '2. Hang up immediately.',
+        detail: 'Ignore pressure in any language to stay on the line or keep the call secret.'
+      },
+      {
+        title: '3. Verify independently on a saved or official number.',
+        detail: 'Call your family member or the official organization directly before taking any action.'
       }
     ]
   }
@@ -140,7 +165,10 @@ function detectCallerRole(transcript) {
   if (/\b(police|cbi|customs|arrest|warrant|courier|parcel|bank|rbi|kyc|account|station|cyber\s*crime)\b/i.test(text)) {
     return 'authority';
   }
-  return 'family';
+  if (/\b(mom|dad|papa|mummy|ma|son|daughter|brother|sister|cousin|uncle|aunt|beta|family)\b/i.test(text)) {
+    return 'family';
+  }
+  return 'general';
 }
 
 function getRoleProfile(transcript) {
@@ -198,9 +226,14 @@ function runLocalFallback(payload, fallbackReason) {
   const totalScore = Math.min(99, hookScore + acousticScore);
 
   let riskLevel = 'Safe';
-  if (totalScore >= 58 || (detectedHookTactics.length >= 2 && acousticFlags.length >= 1) || detectedHookTactics.length >= 3) {
+  if (
+    totalScore >= 58 ||
+    (detectedHookTactics.length >= 2 && acousticFlags.length >= 1) ||
+    detectedHookTactics.length >= 3 ||
+    (acousticFlags.length >= 2 && silenceFloorPct >= 75 && unnaturalPauseCount >= 2)
+  ) {
     riskLevel = 'High Risk';
-  } else if (totalScore >= 28 || detectedHookTactics.length >= 1 || acousticFlags.length >= 2) {
+  } else if (totalScore >= 28 || detectedHookTactics.length >= 1 || acousticFlags.length >= 2 || acousticScore >= 24) {
     riskLevel = 'Caution';
   }
 
@@ -252,11 +285,13 @@ function runLocalFallback(payload, fallbackReason) {
   return {
     riskLevel,
     confidence,
+    detectedLanguage: 'Auto-detect unavailable (offline)',
     plainEnglishReason,
     detectedHookTactics,
     acousticFlags,
     recommendedTrapQuestion: roleProfile.trapQuestions[0],
     trapQuestions: roleProfile.trapQuestions,
+    trapQuestionHint: roleProfile.trapQuestionHint,
     calmSteps: roleProfile.calmSteps,
     engine: 'local-fallback',
     fallbackReason
@@ -265,40 +300,45 @@ function runLocalFallback(payload, fallbackReason) {
 
 function buildGeminiPrompt(payload) {
   const metrics = payload.metrics || {};
-  const transcript = String(payload.transcript || '').trim() || '(No live transcript provided; listen directly to the attached audio)';
+  const transcript = String(payload.transcript || '').trim();
   const source = String(payload.source || 'live-mic');
 
   return [
-    'You are Fraud Shield: Kavach Voice, protecting elderly users from Stage 02 "The Hook" emergency, impersonation, and AI voice-cloning scams.',
-    'The attached audio recording may contain a two-way phone call between a Caller and a Recipient.',
-    'IMPORTANT SPEAKER SEPARATION RULE: Evaluate ONLY the Caller\'s behavior, claimed identity, voice, and manipulation tactics. Do NOT penalize or score the Recipient\'s shock, confusion, or worried questions as scam indicators.',
-    'Analyze the attached audio recording (if provided) together with the browser acoustic telemetry and any live speech transcript.',
+    'You are Fraud Shield: Kavach Voice, protecting elderly users worldwide and across India from Stage 02 "The Hook" emergency, impersonation, and AI voice-cloning scams.',
+    'UNIVERSAL ANY-LANGUAGE AUDIO ANALYSIS:',
+    '- Listen directly to the attached raw audio in ANY spoken language, accent, regional dialect, or code-switched mix (including Kannada, Tamil, Telugu, Hindi, Hinglish, Marathi, Bengali, English, or any other language worldwide) without requiring prior language settings.',
+    '- Auto-detect the spoken language(s) and report it in detectedLanguage (e.g., "Kannada", "Tamil", "Telugu", "Hindi", "Hinglish", "Marathi", "Bengali", "English", or "Hindi + English").',
+    '- ALL user-facing JSON output fields (plainEnglishReason, detectedHookTactics, acousticFlags, recommendedTrapQuestion, trapQuestions, trapQuestionHint, calmSteps) MUST be written in clear, simple, plain English.',
+    '',
+    'TWO-SPEAKER SEPARATION RULE:',
+    '- The audio may contain a two-way phone call between a Caller and a Recipient.',
+    '- Evaluate ONLY the Caller\'s behavior, claimed identity, voice, and manipulation tactics. Do NOT penalize or score the Recipient\'s shock, confusion, or worried questions as scam indicators.',
     '',
     'CRITICAL PERSONA & SCENARIO RULES:',
-    '- NEVER assume the Caller is always a cloned family member. Listen carefully to identify WHO the Caller actually claims to be (for example: a hospital worker/doctor/nurse calling about a relative\'s accident or surgery, bank/UPI support staff, police/customs/courier officer, or a family relative themselves).',
-    '- In plainEnglishReason, write 1-2 short, calm, non-technical sentences for a panicked elderly user clearly stating WHO the caller claims to be, what emergency/story they claim, and what money/action they are demanding (e.g., "The caller is claiming to be from a hospital saying your son is in surgery and demanding an urgent $1,000 deposit.").',
+    '- NEVER assume the Caller is always a cloned relative. Identify WHO the Caller actually claims to be (for example: hospital worker/doctor/nurse calling about an accident or surgery, digital arrest/police/CBI/customs officer, parcel/courier scammer, bank/UPI/KYC freeze agent, or a family relative themselves).',
+    '- In plainEnglishReason, write 1-2 short, calm, non-technical sentences clearly stating WHO the caller claims to be, what emergency/threat/story they claim (translated into plain English if spoken in another language), and what money/action they are demanding.',
     '',
     'Look specifically for TWO categories of Caller scam evidence:',
     '1. Vocal cloning & synthetic artifacts: abnormally dead digital silence floor between words, abrupt AI chunk-generation pauses (>500ms gaps), flat monotonic loudness/prosody despite claimed emotional emergency, or synthetic vocoder sound.',
-    '2. Stage 02 "The Hook" psychological coercion by the Caller: fake accident/hospital/surgery/police crisis, secrecy pressure ("don\'t tell anyone", "keep it secret"), isolation ("stay on the line"), or instant payment demands (deposit, wire, gift card, "UPI", "send money right now", "urgent").',
+    '2. Stage 02 "The Hook" psychological coercion by the Caller: fake relative emergency, hospital/accident/surgery scam, digital arrest/police/customs threat, parcel/courier scam, bank/KYC freeze, urgency, secrecy ("don\'t tell anyone", "keep it secret"), isolation ("stay on the line"), or immediate money/UPI/deposit demands.',
     '',
     'Verification Questions & Calm Steps Rules:',
-    '- Provide recommendedTrapQuestion (the #1 best verification question) AND trapQuestions (an array of exactly 3 distinct, un-fumbleable verification questions matched STRICTLY to the Caller\'s claimed role):',
-    '  * If hospital/medical caller: ask verifiable patient/hospital details a scammer cannot guess (e.g., "What is my relative\'s full legal name and date of birth on your admission record?", "Which exact hospital name, branch, and treating doctor is handling the case so I can call reception directly?", "What is the hospital\'s official listed landline and patient admission ID?"). Do NOT ask family-memory questions like favorite meals or spare keys for a hospital caller.',
+    '- Provide recommendedTrapQuestion (the #1 best verification question) AND trapQuestions (an array of exactly 3 distinct, un-fumbleable verification questions matched STRICTLY to the Caller\'s claimed role), plus a short plain-English trapQuestionHint:',
+    '  * If hospital/medical caller: ask verifiable patient/hospital details a scammer cannot guess (full legal name & DOB on admission record, exact hospital branch & treating doctor, official listed landline & admission ID). Do NOT ask family-memory questions for a hospital caller.',
     '  * If police/customs/bank/courier caller: ask official badge/employee ID, exact branch/station address, and official case/reference number.',
-    '  * If family/relative caller ONLY: ask personal shared family memory questions (last Sunday\'s meal, cousin\'s nickname, where spare keys are kept).',
-    '- Provide calmSteps: an array of exactly 3 { title, detail } objects tailored specifically to the detected scenario (e.g., for hospital/accident: 1. Do NOT send any deposit or payment; 2. Hang up and call your relative directly on their saved number; 3. Call the hospital\'s official listed number independently, never a number given by the caller).',
-    '- Flag "High Risk" if the Caller uses Stage 02 Hook manipulation tactics OR exhibits strong AI voice-cloning artifacts.',
+    '  * If family/relative caller ONLY: ask personal shared family memory questions.',
+    '- Provide calmSteps: an array of exactly 3 { title, detail } objects tailored specifically to the detected scenario.',
+    '- Flag "High Risk" if the Caller uses Stage 02 Hook manipulation tactics in any language OR exhibits strong AI voice-cloning artifacts.',
     '- If this sounds like a calm, normal conversation without panic, secrecy, payment demands, or synthetic silence/pause anomalies, return riskLevel "Safe".',
     '- Ensure confidence is an integer from 0 to 100.',
     '',
     `Source: ${source}`,
-    `Transcript: "${transcript}"`,
+    transcript ? `Optional Context Transcript: "${transcript}"` : 'Transcript: (Analyze raw audio directly across any spoken language)',
     'Measured Web Audio Telemetry (250ms windows):',
     `- Digital Silence Floor (% of pause frames near digital zero): ${Number(metrics.silenceFloorPct || 0)}%`,
     `- Unnatural AI Pause Gaps detected: ${Number(metrics.unnaturalPauseCount || 0)} (longest gap: ${Number(metrics.maxPauseGapMs || 0)} ms)`,
     `- Vocal Energy Flatness: ${Number(metrics.energyFlatnessPct || 0)}%`,
-    `- Clip Duration: ${Number(metrics.durationSec || 5)} seconds`,
+    `- Clip Duration: ${Number(metrics.durationSec || 7)} seconds`,
     '',
     'Return valid JSON matching the requested schema.'
   ].join('\n');
@@ -360,14 +400,26 @@ function sanitizeGeminiResult(parsed, payload) {
 
   const calmSteps = rawCalmSteps.length === 3 ? rawCalmSteps : fallbackProfile.calmSteps;
 
+  const detectedLanguage =
+    typeof parsed.detectedLanguage === 'string' && parsed.detectedLanguage.trim()
+      ? parsed.detectedLanguage.trim()
+      : 'Detected from audio';
+
+  const trapQuestionHint =
+    typeof parsed.trapQuestionHint === 'string' && parsed.trapQuestionHint.trim()
+      ? parsed.trapQuestionHint.trim()
+      : fallbackProfile.trapQuestionHint;
+
   return {
     riskLevel,
     confidence,
+    detectedLanguage,
     plainEnglishReason,
     detectedHookTactics,
     acousticFlags,
     recommendedTrapQuestion,
     trapQuestions,
+    trapQuestionHint,
     calmSteps,
     engine: 'gemini-3.5-flash-lite',
     fallbackReason: null
@@ -442,6 +494,7 @@ module.exports = async (req, res) => {
             properties: {
               riskLevel: { type: 'STRING', enum: ['Safe', 'Caution', 'High Risk'] },
               confidence: { type: 'INTEGER' },
+              detectedLanguage: { type: 'STRING' },
               plainEnglishReason: { type: 'STRING' },
               detectedHookTactics: {
                 type: 'ARRAY',
@@ -456,6 +509,7 @@ module.exports = async (req, res) => {
                 type: 'ARRAY',
                 items: { type: 'STRING' }
               },
+              trapQuestionHint: { type: 'STRING' },
               calmSteps: {
                 type: 'ARRAY',
                 items: {
@@ -471,11 +525,13 @@ module.exports = async (req, res) => {
             required: [
               'riskLevel',
               'confidence',
+              'detectedLanguage',
               'plainEnglishReason',
               'detectedHookTactics',
               'acousticFlags',
               'recommendedTrapQuestion',
               'trapQuestions',
+              'trapQuestionHint',
               'calmSteps'
             ]
           }
