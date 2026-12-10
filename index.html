@@ -973,6 +973,7 @@
                 highestRiskRank: 0,
                 highestRiskResult: null,
                 previousSummary: '',
+                speakerProfile: '',
                 liveCallEnded: false,
                 alertTrapDisplayed: false,
                 pendingTrapJumpIndex: -1,
@@ -1864,6 +1865,11 @@
             async function postAnalyzeRequest({ audioBase64, mimeType, transcriptText, isLiveOngoing }) {
                 const highestLabel =
                     state.highestRiskRank === 2 ? 'High Risk' : state.highestRiskRank === 1 ? 'Caution' : 'monitoring';
+                const activeTrapQuestion = state.alertTriggered
+                    ? (els.alertTrapQuestionText.textContent || '').trim()
+                    : state.source === 'live-mic'
+                        ? (els.layer1TrapText.textContent || '').trim()
+                        : '';
                 const requestBody = {
                     audioBase64,
                     mimeType,
@@ -1872,6 +1878,8 @@
                     source: state.source,
                     isLiveOngoing: Boolean(isLiveOngoing),
                     previousSummary: state.previousSummary || '',
+                    previousSpeakerProfile: state.speakerProfile || '',
+                    activeTrapQuestion,
                     highestRiskSeen: highestLabel,
                     detectedQuotesSoFar: state.detectedQuotesSoFar
                 };
@@ -1910,11 +1918,15 @@
                     }
                 }
 
-                // Update running summary & accumulate verbatim quotes for rollover continuity
+                // Update running summary, speaker profile & verbatim quotes for rollover continuity
                 if (typeof result.runningSummary === 'string' && result.runningSummary.trim()) {
                     state.previousSummary = result.runningSummary.trim();
                 } else if (typeof result.plainEnglishReason === 'string' && result.plainEnglishReason.trim()) {
                     state.previousSummary = result.plainEnglishReason.trim();
+                }
+
+                if (typeof result.speakerProfile === 'string' && result.speakerProfile.trim()) {
+                    state.speakerProfile = result.speakerProfile.trim();
                 }
 
                 if (Array.isArray(result.verbatimHookQuotes)) {
@@ -2402,6 +2414,7 @@
                 state.highestRiskRank = 0;
                 state.highestRiskResult = null;
                 state.previousSummary = '';
+                state.speakerProfile = '';
                 state.liveCallEnded = false;
                 state.alertTrapDisplayed = false;
                 state.pendingTrapJumpIndex = -1;

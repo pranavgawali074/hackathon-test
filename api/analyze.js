@@ -315,6 +315,7 @@ function runLocalFallback(payload, fallbackReason) {
     trapQuestionHint: roleProfile.trapQuestionHint,
     calmSteps: roleProfile.calmSteps,
     runningSummary: plainEnglishReason,
+    speakerProfile: String(payload.previousSpeakerProfile || '').trim(),
     engine: 'local-fallback',
     fallbackReason
   };
@@ -326,6 +327,8 @@ function buildGeminiPrompt(payload) {
   const source = String(payload.source || 'live-mic');
   const isLiveOngoing = Boolean(payload.isLiveOngoing);
   const previousSummary = String(payload.previousSummary || '').trim();
+  const previousSpeakerProfile = String(payload.previousSpeakerProfile || '').trim();
+  const activeTrapQuestion = String(payload.activeTrapQuestion || '').trim();
   const highestRiskSeen = String(payload.highestRiskSeen || '').trim();
   const isAlreadyFlagged =
     isLiveOngoing &&
@@ -345,10 +348,15 @@ function buildGeminiPrompt(payload) {
     '- Auto-detect the spoken language(s) in detectedLanguage (e.g., "Kannada", "Tamil", "Hinglish", "Hindi", "English").',
     '- Write ALL user-facing JSON fields in clear, calm, plain English.',
     '',
-    'TWO-SPEAKER SEPARATION RULE:',
-    '- The audio may be a two-way phone call between a Caller and a Recipient.',
-    '- NEVER penalize or misread the Recipient\'s panic, crying, gasping, or confusion as scammer urgency.',
-    '- Evaluate ONLY the Caller\'s claimed identity, story, situational pressure constraints (forced urgency, secrecy/isolation, emotional blackmail, authority threat, payment/card/UPI/OTP extraction), and vocal anomalies.',
+    'TWO-SPEAKER SEPARATION RULE (CRITICAL FOR SPEAKERPHONE CALLS):',
+    '- The audio may be a two-way phone call between a Caller and a Receiver (victim/user). Distinguish them using ALL four signals:',
+    '  a) Acoustic difference on speakerphone: the Caller typically sounds tinny, compressed, band-limited, or slightly echoey (coming from a phone speaker), whereas the Receiver is closer, louder, and clearer at the microphone.',
+    '  b) Role dynamics: the Caller initiates the pretext, urgency, authority claim, or payment/card/OTP demand. The Receiver reacts, hesitates, asks clarifying questions, or echoes details in shock/disbelief (e.g., "Wait, you want my card details?!"). NEVER misattribute a Receiver\'s panicked repetition or skepticism to the Caller.',
+    '  c) Trap-question anchor: if activeTrapQuestion is provided below and a speaker asks that question (or a close paraphrase), lock that voice strictly as the Receiver.',
+    '  d) Continuity: reuse previousSpeakerProfile across rolling audio windows so speaker identity does not flip mid-call.',
+    '- SENSITIVE DIGITS SAFETY RULE: If card numbers, bank details, or OTPs are recited aloud and speaker attribution is ambiguous—or if the Receiver is starting to read them—explicitly flag the immediate danger ("Card/OTP numbers are being spoken on this call — STOP reading them immediately") in plainEnglishReason and userStanceNow instead of mislabeling the Receiver as the Caller.',
+    '- NEVER penalize or misread the Receiver\'s panic, crying, gasping, or confusion as scammer urgency.',
+    '- Evaluate ONLY the Caller\'s claimed identity, story, situational pressure constraints, and vocal anomalies.',
     '',
     'CRITICAL PERSONA & LIVE-CALL RULES:',
     '- NEVER assume the Caller is always a cloned relative. Identify WHO the Caller actually claims to be (hospital worker/doctor, police/customs/digital arrest officer, parcel/courier agent, bank/KYC staff, or a relative).',
@@ -365,11 +373,14 @@ function buildGeminiPrompt(payload) {
     '- recommendedTrapQuestion + trapQuestions (3 un-fumbleable verification questions matched strictly to the Caller\'s role and exact claim) + trapQuestionHint (1 calm sentence explaining why this exposes the caller).',
     '- calmSteps: 3 short, direct { title, detail } de-escalation steps tailored specifically to the active constraints of this call (e.g., countering "don\'t hang up", protecting card/OTP details, verifying via saved number or official hospital/1930 helpline).',
     '- runningSummary: concise 1-2 sentence factual state summary for long-call continuity.',
+    '- speakerProfile: concise 1-sentence speaker voice map (e.g., "Caller: male voice on phone line demanding payment; Receiver: female close-mic voice questioning caller") so subsequent ticks retain voice identity.',
     '- Ensure confidence is an integer from 0 to 100.',
     '',
     `Source: ${source}`,
     `Live Ongoing: ${isLiveOngoing ? 'true' : 'false'}`,
     previousSummary ? `Previous Call Summary: "${previousSummary}"` : '',
+    previousSpeakerProfile ? `Previous Speaker Profile: "${previousSpeakerProfile}"` : '',
+    activeTrapQuestion ? `Active Trap Question On Screen: "${activeTrapQuestion}"` : '',
     highestRiskSeen ? `Highest Risk Seen So Far: ${highestRiskSeen}` : '',
     detectedQuotesSoFar.length > 0 ? `Earlier Flagged Quotes: ${detectedQuotesSoFar.join(' | ')}` : '',
     transcript ? `Context Note: "${transcript}"` : 'Audio Source: Analyze raw audio directly.',
@@ -473,6 +484,11 @@ function sanitizeGeminiResult(parsed, payload) {
         ? 'Stay calm and listen — do NOT confirm family names or share personal details yet.'
         : 'Do NOT send money, share card numbers, or read out OTPs — ask the verification trap question below or hang up.';
 
+  const speakerProfile =
+    typeof parsed.speakerProfile === 'string' && parsed.speakerProfile.trim()
+      ? parsed.speakerProfile.trim()
+      : String(payload.previousSpeakerProfile || '').trim();
+
   return {
     riskLevel,
     confidence,
@@ -488,6 +504,7 @@ function sanitizeGeminiResult(parsed, payload) {
     trapQuestionHint,
     calmSteps,
     runningSummary,
+    speakerProfile,
     engine: 'gemini-3.5-flash-lite',
     fallbackReason: null
   };
@@ -594,7 +611,8 @@ module.exports = async (req, res) => {
                   required: ['title', 'detail']
                 }
               },
-              runningSummary: { type: 'STRING' }
+              runningSummary: { type: 'STRING' },
+              speakerProfile: { type: 'STRING' }
             },
             required: [
               'riskLevel',
@@ -610,7 +628,8 @@ module.exports = async (req, res) => {
               'trapQuestions',
               'trapQuestionHint',
               'calmSteps',
-              'runningSummary'
+              'runningSummary',
+              'speakerProfile'
             ]
           }
         }
