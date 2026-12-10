@@ -490,7 +490,7 @@
                         </button>
                         <button id="alertEndCallBtn" type="button"
                             class="px-3 py-1.5 rounded-xl bg-black/25 border border-white/40 text-white text-sm font-extrabold hover:bg-black/35 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white">
-                            End Call
+                            End Call &amp; Stop Mic
                         </button>
                     </div>
                 </div>
@@ -1668,7 +1668,7 @@
 
                 const isLiveMicRunning = state.source === 'live-mic' && state.active && !state.liveCallEnded;
                 if (isLiveMicRunning) {
-                    els.alertTopBarTitle.textContent = 'Shield active — still listening & updating live';
+                    els.alertTopBarTitle.textContent = "Still listening for caller's response to your trap question";
                     els.alertLiveControls.classList.remove('hidden');
                     els.alertLiveControls.classList.add('flex');
                 } else {
@@ -2236,6 +2236,10 @@
                     renderLiveMetricsAndMeter();
 
                     if (state.source === 'live-mic' && !state.liveCallEnded) {
+                        if (state.elapsedMs >= 180000) {
+                            handleEndCallCheck();
+                            return;
+                        }
                         if (rms > state.peakRmsSinceLastCheck) {
                             state.peakRmsSinceLastCheck = rms;
                         }

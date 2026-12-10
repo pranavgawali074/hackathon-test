@@ -327,6 +327,12 @@ function buildGeminiPrompt(payload) {
   const isLiveOngoing = Boolean(payload.isLiveOngoing);
   const previousSummary = String(payload.previousSummary || '').trim();
   const highestRiskSeen = String(payload.highestRiskSeen || '').trim();
+  const isAlreadyFlagged =
+    isLiveOngoing &&
+    (highestRiskSeen === 'Caution' ||
+      highestRiskSeen === 'High Risk' ||
+      highestRiskSeen === 'medium' ||
+      highestRiskSeen === 'high');
   const detectedQuotesSoFar = Array.isArray(payload.detectedQuotesSoFar)
     ? payload.detectedQuotesSoFar.map((q) => String(q).trim()).filter(Boolean).slice(0, 6)
     : [];
@@ -349,6 +355,9 @@ function buildGeminiPrompt(payload) {
     isLiveOngoing
       ? '- THIS IS AN ONGOING LIVE CALL (isLiveOngoing: true). If only normal greetings or setup have happened so far with no threat, urgency, or payment/data extraction yet, return riskLevel "monitoring" and do NOT guess an early verdict or declare "Safe".'
       : '- THIS IS A COMPLETE / FINAL ANALYSIS (isLiveOngoing: false). Return "Safe", "Caution", or "High Risk".',
+    isAlreadyFlagged
+      ? '- HIGH-ALERT FOLLOW-UP RULE: A scam risk has ALREADY been flagged on this call. Watch closely for whether the caller is dodging verification/trap questions, escalating threats, getting aggressive or impatient, or demanding card/OTP/UPI details. Reflect any dodging or escalation directly in currentCallerClaim and make userStanceNow firmly urge the user to hang up immediately.'
+      : '',
     '- currentCallerClaim: 1 crisp sentence stating exactly what the caller is saying/doing right now (e.g., "Caller claims to be a hospital worker saying your mother had an accident and asking for card details for a procedure.").',
     '- userStanceNow: 1 direct, grounding instruction telling the user what their exact position should be right now (e.g., during early monitoring: "Stay calm and listen — do NOT confirm family names or share personal details yet."; during scam detection: "Do NOT read out your card number or stay pressured — ask the verification trap question below or hang up.").',
     '- plainEnglishReason: 1-2 short, crystal-clear sentences naming who the caller claims to be, who they claim is in danger, and the exact demand.',
