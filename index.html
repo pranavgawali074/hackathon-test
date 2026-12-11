@@ -174,11 +174,11 @@
                             <line x1="8" x2="16" y1="22" y2="22" />
                         </svg>
                     </span>
-                    <span class="font-display text-2xl sm:text-3xl font-extrabold tracking-tight leading-tight">
-                        TAP &amp; PUT CALL ON SPEAKER
+                    <span class="font-display text-xl sm:text-2xl font-extrabold tracking-tight leading-tight">
+                        Companion Shield — Put Call on Speaker &amp; Listen With This Device
                     </span>
                     <span class="text-base font-bold text-blue-100">
-                        Starts checking the caller's voice right away
+                        Best on a 2nd device (laptop, tablet, or another phone) next to your speakerphone
                     </span>
                 </button>
 
@@ -962,6 +962,7 @@
                 isAnalyzing: false,
                 rollingOver: false,
                 peakRmsSinceLastCheck: 0,
+                peakRmsAllTime: 0,
                 scanCount: 0,
                 scansSinceRollover: 0,
                 lastUpdatedAtMs: 0,
@@ -2252,6 +2253,13 @@
                             handleEndCallCheck();
                             return;
                         }
+                        if (rms > state.peakRmsAllTime) {
+                            state.peakRmsAllTime = rms;
+                        }
+                        if (state.elapsedMs >= 5000 && state.peakRmsAllTime < 0.0005) {
+                            handleOsMicLock(sessionId);
+                            return;
+                        }
                         if (rms > state.peakRmsSinceLastCheck) {
                             state.peakRmsSinceLastCheck = rms;
                         }
@@ -2403,6 +2411,7 @@
                 state.isAnalyzing = false;
                 state.rollingOver = false;
                 state.peakRmsSinceLastCheck = 0;
+                state.peakRmsAllTime = 0;
                 state.scanCount = 0;
                 state.scansSinceRollover = 0;
                 state.lastUpdatedAtMs = 0;
@@ -2586,6 +2595,14 @@
                 }
             }
 
+            function handleOsMicLock(sessionId) {
+                if (!state.active || state.sessionId !== sessionId || state.source !== 'live-mic') return;
+                returnToIdleScreen();
+                showIdleNotice(
+                    "Same-device call audio is blocked by your phone's OS. Keep your call on speakerphone and open Kavach Voice on a second device (laptop, tablet, or another phone), or upload a call recording / voice note below."
+                );
+            }
+
             // -------------------- FLOW 1: LIVE MICROPHONE --------------------
             async function startLiveMicrophone() {
                 hideIdleNotice();
@@ -2602,7 +2619,7 @@
                         audio: {
                             echoCancellation: false,
                             noiseSuppression: false,
-                            autoGainControl: false
+                            autoGainControl: true
                         }
                     });
                 } catch {
@@ -2616,8 +2633,17 @@
                     }
                 }
 
-                const sessionId = initMonitorScreen('live-mic', 'Speaker Microphone');
+                const sessionId = initMonitorScreen('live-mic', 'Companion Shield (Speakerphone)');
                 state.micStream = stream;
+
+                const audioTrack = stream.getAudioTracks()[0];
+                if (audioTrack) {
+                    if (audioTrack.muted) {
+                        handleOsMicLock(sessionId);
+                        return;
+                    }
+                    audioTrack.addEventListener('mute', () => handleOsMicLock(sessionId));
+                }
 
                 const AudioCtx = window.AudioContext || window.webkitAudioContext;
                 const audioCtx = new AudioCtx();
