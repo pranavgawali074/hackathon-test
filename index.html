@@ -541,14 +541,26 @@
                 <!-- b) Highlighted ASK THIS TRAP QUESTION NOW Box -->
                 <div class="rounded-3xl bg-amber-50 border-2 border-amber-500 p-5 space-y-3">
                     <div class="flex items-center justify-between gap-2 flex-wrap">
-                        <span
-                            class="px-3 py-1 rounded-lg bg-amber-500 text-white font-display text-base font-extrabold">
-                            ASK THIS TRAP QUESTION NOW
-                        </span>
-                        <button id="alertSwitchTrapBtn" type="button"
-                            class="px-3.5 py-2 rounded-xl bg-white border border-amber-500 text-sm font-bold text-ink hover:bg-amber-100 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amber-300">
-                            Try another question
-                        </button>
+                        <div class="flex items-center gap-2 flex-wrap">
+                            <span
+                                class="px-3 py-1 rounded-lg bg-amber-500 text-white font-display text-base font-extrabold">
+                                ASK THIS TRAP QUESTION NOW
+                            </span>
+                            <span id="trapUpdatedNote"
+                                class="hidden px-2.5 py-1 rounded-lg bg-amber-200/80 text-ink text-xs font-bold">
+                                Updated for caller's latest claim
+                            </span>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <button id="alertSwitchTrapBtn" type="button"
+                                class="px-3.5 py-2 rounded-xl bg-white border border-amber-500 text-sm font-bold text-ink hover:bg-amber-100 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amber-300">
+                                Try another question
+                            </button>
+                            <button id="trapReviewBtn" type="button"
+                                class="hidden px-3.5 py-2 rounded-xl bg-white border border-amber-500 text-sm font-bold text-ink hover:bg-amber-100 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amber-300">
+                                Review questions
+                            </button>
+                        </div>
                     </div>
                     <p id="alertTrapQuestionText" class="font-display text-2xl font-extrabold text-ink leading-snug">
                         Ask them: What did we eat last Sunday?
@@ -905,6 +917,8 @@
                 alertCallerClaim: document.getElementById('alertCallerClaim'),
                 alertUserStance: document.getElementById('alertUserStance'),
                 alertSwitchTrapBtn: document.getElementById('alertSwitchTrapBtn'),
+                trapReviewBtn: document.getElementById('trapReviewBtn'),
+                trapUpdatedNote: document.getElementById('trapUpdatedNote'),
                 alertTrapQuestionText: document.getElementById('alertTrapQuestionText'),
                 newTrapQuestionBadge: document.getElementById('newTrapQuestionBadge'),
                 alertTrapQuestionHelper: document.getElementById('alertTrapQuestionHelper'),
@@ -977,6 +991,10 @@
                 speakerProfile: '',
                 liveCallEnded: false,
                 alertTrapDisplayed: false,
+                trapQuestionIsGeneric: true,
+                trapQuestionsExhausted: false,
+                lastAlertRiskRank: 0,
+                lastAlertScenarioSig: '',
                 pendingTrapJumpIndex: -1,
                 deepCheckTriggered: false,
                 deepCheckComplete: false,
@@ -1038,16 +1056,41 @@
                     state.activeTrapQuestions && state.activeTrapQuestions.length > 0
                         ? state.activeTrapQuestions
                         : TRAP_QUESTIONS;
-                if (state.pendingTrapJumpIndex >= 0 && state.pendingTrapJumpIndex < pool.length) {
-                    state.trapIndex = state.pendingTrapJumpIndex;
-                    state.pendingTrapJumpIndex = -1;
+                els.newTrapQuestionBadge.classList.add('hidden');
+                els.trapUpdatedNote.classList.add('hidden');
+
+                if (state.alertTriggered) {
+                    const nextIdx = state.trapIndex + 1;
+                    if (nextIdx >= pool.length) {
+                        state.trapQuestionsExhausted = true;
+                        els.alertTrapQuestionText.textContent =
+                            'You have tested enough. If they dodged these, hang up immediately and verify on a saved number.';
+                        els.alertSwitchTrapBtn.classList.add('hidden');
+                        els.trapReviewBtn.classList.remove('hidden');
+                        return;
+                    }
+                    state.trapQuestionsExhausted = false;
+                    state.trapIndex = nextIdx;
                 } else {
                     state.trapIndex = (state.trapIndex + 1) % pool.length;
                 }
-                els.newTrapQuestionBadge.classList.add('hidden');
+
                 const q = pool[state.trapIndex];
                 els.layer1TrapText.textContent = q;
                 els.alertTrapQuestionText.textContent = q;
+            }
+
+            function reviewTrapQuestions() {
+                const pool =
+                    state.activeTrapQuestions && state.activeTrapQuestions.length > 0
+                        ? state.activeTrapQuestions
+                        : TRAP_QUESTIONS;
+                state.trapQuestionsExhausted = false;
+                state.trapIndex = 0;
+                els.trapReviewBtn.classList.add('hidden');
+                els.alertSwitchTrapBtn.classList.remove('hidden');
+                els.trapUpdatedNote.classList.add('hidden');
+                els.alertTrapQuestionText.textContent = pool[0];
             }
 
             function renderCalmSteps(steps) {
@@ -1708,10 +1751,8 @@
                     result.userStanceNow ||
                     'Do NOT send money, share card numbers, or read out OTPs — ask the verification trap question below or hang up.';
 
+                // Build clean, deduplicated pool (capped at max 3) from Gemini's latest trapQuestions
                 const resultTrapList = [];
-                if (typeof result.recommendedTrapQuestion === 'string' && result.recommendedTrapQuestion.trim()) {
-                    resultTrapList.push(result.recommendedTrapQuestion.trim());
-                }
                 if (Array.isArray(result.trapQuestions)) {
                     for (const item of result.trapQuestions) {
                         const trimmed = String(item || '').trim();
@@ -1720,39 +1761,76 @@
                         }
                     }
                 }
+                if (typeof result.recommendedTrapQuestion === 'string' && result.recommendedTrapQuestion.trim()) {
+                    const rec = result.recommendedTrapQuestion.trim();
+                    if (!resultTrapList.includes(rec)) {
+                        resultTrapList.unshift(rec);
+                    }
+                }
+                const freshPool = resultTrapList.slice(0, 3);
 
-                if (!wasAlreadyOpen || !state.alertTrapDisplayed) {
-                    // Initial alert render: display sharpest question immediately
-                    if (resultTrapList.length > 0) {
-                        state.activeTrapQuestions = resultTrapList;
-                        state.trapIndex = 0;
-                        els.alertTrapQuestionText.textContent = resultTrapList[0];
-                        els.layer1TrapText.textContent = resultTrapList[0];
-                        state.alertTrapDisplayed = true;
-                        els.newTrapQuestionBadge.classList.add('hidden');
+                const isSpecificResult =
+                    Boolean(result.engine && result.engine.startsWith('gemini-')) ||
+                    (Array.isArray(result.detectedHookTactics) && result.detectedHookTactics.length > 0);
+                const incomingRank = riskRank(result.riskLevel);
+                const tacticsKey = Array.isArray(result.detectedHookTactics)
+                    ? result.detectedHookTactics.slice(0, 2).join('|').toLowerCase()
+                    : '';
+                const claimKey = String(result.currentCallerClaim || '').slice(0, 50).toLowerCase();
+                const scenarioSig = `${incomingRank}::${tacticsKey}::${claimKey}`;
+
+                const riskEscalated = incomingRank > state.lastAlertRiskRank;
+                const scenarioShifted =
+                    Boolean(state.lastAlertScenarioSig) &&
+                    scenarioSig !== state.lastAlertScenarioSig &&
+                    tacticsKey.length > 0;
+
+                if (freshPool.length > 0) {
+                    // Replace question pool cleanly (never append onto stale/generic pools)
+                    state.activeTrapQuestions = freshPool;
+                }
+
+                const shouldAutoUpdate =
+                    !wasAlreadyOpen ||
+                    !state.alertTrapDisplayed ||
+                    (state.trapQuestionIsGeneric && isSpecificResult) ||
+                    riskEscalated ||
+                    scenarioShifted;
+
+                if (shouldAutoUpdate && freshPool.length > 0) {
+                    const wasAutoRefresh = wasAlreadyOpen && state.alertTrapDisplayed;
+                    state.trapIndex = 0;
+                    state.trapQuestionsExhausted = false;
+                    els.alertTrapQuestionText.textContent = freshPool[0];
+                    els.layer1TrapText.textContent = freshPool[0];
+                    state.alertTrapDisplayed = true;
+                    state.trapQuestionIsGeneric = !isSpecificResult;
+                    els.alertSwitchTrapBtn.classList.remove('hidden');
+                    els.trapReviewBtn.classList.add('hidden');
+                    els.newTrapQuestionBadge.classList.add('hidden');
+                    if (wasAutoRefresh) {
+                        els.trapUpdatedNote.classList.remove('hidden');
                     } else {
-                        const currentPool =
-                            state.activeTrapQuestions && state.activeTrapQuestions.length > 0
-                                ? state.activeTrapQuestions
-                                : TRAP_QUESTIONS;
-                        els.alertTrapQuestionText.textContent = currentPool[state.trapIndex % currentPool.length];
-                        state.alertTrapDisplayed = true;
+                        els.trapUpdatedNote.classList.add('hidden');
                     }
-                } else if (resultTrapList.length > 0) {
-                    // Live update while user is already reading: merge new sharper questions without hijacking
-                    let addedSharpIndex = -1;
-                    for (const q of resultTrapList) {
-                        if (!state.activeTrapQuestions.includes(q)) {
-                            state.activeTrapQuestions.push(q);
-                            if (addedSharpIndex === -1) {
-                                addedSharpIndex = state.activeTrapQuestions.length - 1;
-                            }
-                        }
+                } else if (!wasAlreadyOpen || !state.alertTrapDisplayed) {
+                    const currentPool =
+                        state.activeTrapQuestions && state.activeTrapQuestions.length > 0
+                            ? state.activeTrapQuestions
+                            : TRAP_QUESTIONS;
+                    els.alertTrapQuestionText.textContent = currentPool[state.trapIndex % currentPool.length];
+                    state.alertTrapDisplayed = true;
+                    els.trapUpdatedNote.classList.add('hidden');
+                } else {
+                    // Scenario unchanged and user is already on a sharp question: keep pinned
+                    if (state.trapIndex >= state.activeTrapQuestions.length) {
+                        state.trapIndex = 0;
                     }
-                    if (addedSharpIndex >= 0) {
-                        state.pendingTrapJumpIndex = addedSharpIndex;
-                        els.newTrapQuestionBadge.classList.remove('hidden');
-                    }
+                }
+
+                state.lastAlertRiskRank = Math.max(state.lastAlertRiskRank, incomingRank);
+                if (tacticsKey.length > 0 || isSpecificResult) {
+                    state.lastAlertScenarioSig = scenarioSig;
                 }
 
                 if (result.trapQuestionHint && String(result.trapQuestionHint).trim()) {
@@ -2426,6 +2504,10 @@
                 state.speakerProfile = '';
                 state.liveCallEnded = false;
                 state.alertTrapDisplayed = false;
+                state.trapQuestionIsGeneric = true;
+                state.trapQuestionsExhausted = false;
+                state.lastAlertRiskRank = 0;
+                state.lastAlertScenarioSig = '';
                 state.pendingTrapJumpIndex = -1;
                 state.deepCheckTriggered = false;
                 state.deepCheckComplete = false;
@@ -2445,6 +2527,9 @@
                 els.reopenAlertBtn.classList.add('hidden');
                 els.interventionModal.classList.add('hidden');
                 els.newTrapQuestionBadge.classList.add('hidden');
+                els.trapUpdatedNote.classList.add('hidden');
+                els.trapReviewBtn.classList.add('hidden');
+                els.alertSwitchTrapBtn.classList.remove('hidden');
                 els.whyFlaggedContent.classList.remove('hidden');
                 els.whyFlaggedToggle.setAttribute('aria-expanded', 'true');
                 els.whyFlaggedChevron.style.transform = 'rotate(180deg)';
@@ -2996,6 +3081,7 @@
 
             els.rotateTrapBtn.addEventListener('click', rotateTrapQuestion);
             els.alertSwitchTrapBtn.addEventListener('click', rotateTrapQuestion);
+            els.trapReviewBtn.addEventListener('click', reviewTrapQuestions);
             els.newTrapQuestionBadge.addEventListener('click', rotateTrapQuestion);
 
             els.checkNowMonitorBtn.addEventListener('click', () => {

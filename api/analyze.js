@@ -370,7 +370,9 @@ function buildGeminiPrompt(payload) {
     '- userStanceNow: 1 direct, grounding instruction telling the user what their exact position should be right now (e.g., during early monitoring: "Stay calm and listen — do NOT confirm family names or share personal details yet."; during scam detection: "Do NOT read out your card number or stay pressured — ask the verification trap question below or hang up.").',
     '- plainEnglishReason: 1-2 short, crystal-clear sentences naming who the caller claims to be, who they claim is in danger, and the exact demand.',
     '- verbatimHookQuotes: array of exact short quotes of panic, urgency, impersonation, or payment/card/OTP demands spoken by the Caller (include brief English translation in parentheses if non-English).',
-    '- recommendedTrapQuestion + trapQuestions (3 un-fumbleable verification questions matched strictly to the Caller\'s role and exact claim) + trapQuestionHint (1 calm sentence explaining why this exposes the caller).',
+    '- trapQuestions: return ONLY 2 to 3 ultra-sharp, hyper-specific verification questions ordered strictly from highest-impact (#1) to backup (#2/#3), tied directly to the exact claim currently being made on the call (e.g., for a hospital/accident scam, ONLY ask hospital/patient admission/doctor verification questions; for a bank/card/police scam, ONLY ask official callback/branch/badge/reference verification questions). FORBID generic, off-topic, or family-secret questions (like "what is our pet\'s name" or "spare keys") unless the caller is specifically impersonating a close family member.',
+    '- recommendedTrapQuestion: MUST equal trapQuestions[0] (the single highest-impact question).',
+    '- trapQuestionHint: 1 calm sentence explaining why these questions expose the caller.',
     '- calmSteps: 3 short, direct { title, detail } de-escalation steps tailored specifically to the active constraints of this call (e.g., countering "don\'t hang up", protecting card/OTP details, verifying via saved number or official hospital/1930 helpline).',
     '- runningSummary: concise 1-2 sentence factual state summary for long-call continuity.',
     '- speakerProfile: concise 1-sentence speaker voice map (e.g., "Caller: male voice on phone line demanding payment; Receiver: female close-mic voice questioning caller") so subsequent ticks retain voice identity.',
@@ -426,24 +428,30 @@ function sanitizeGeminiResult(parsed, payload) {
     `${payload.transcript || ''} ${plainEnglishReason} ${detectedHookTactics.join(' ')}`
   );
 
-  const recommendedTrapQuestion =
-    typeof parsed.recommendedTrapQuestion === 'string' && parsed.recommendedTrapQuestion.trim()
-      ? parsed.recommendedTrapQuestion.trim()
-      : fallbackProfile.trapQuestions[0];
-
   const rawTrapList = Array.isArray(parsed.trapQuestions)
     ? parsed.trapQuestions.map((item) => String(item).trim()).filter(Boolean)
     : [];
 
-  const mergedTrapSet = new Set([recommendedTrapQuestion, ...rawTrapList]);
+  const parsedRec =
+    typeof parsed.recommendedTrapQuestion === 'string' && parsed.recommendedTrapQuestion.trim()
+      ? parsed.recommendedTrapQuestion.trim()
+      : '';
+
+  // Preserve strict highest-impact (#1) -> backup (#2/#3) ordering and cap at 3
+  const orderedSeed = rawTrapList.length > 0 ? rawTrapList : parsedRec ? [parsedRec] : [];
+  if (parsedRec && !orderedSeed.includes(parsedRec)) {
+    orderedSeed.unshift(parsedRec);
+  }
+  const mergedTrapSet = new Set(orderedSeed);
   const trapQuestions = Array.from(mergedTrapSet).slice(0, 3);
   for (const candidate of fallbackProfile.trapQuestions) {
-    if (trapQuestions.length >= 3) break;
+    if (trapQuestions.length >= 2) break;
     if (!mergedTrapSet.has(candidate)) {
       mergedTrapSet.add(candidate);
       trapQuestions.push(candidate);
     }
   }
+  const recommendedTrapQuestion = trapQuestions[0] || fallbackProfile.trapQuestions[0];
 
   const rawCalmSteps = Array.isArray(parsed.calmSteps)
     ? parsed.calmSteps
